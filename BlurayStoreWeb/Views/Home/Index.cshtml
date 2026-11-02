@@ -1,0 +1,153 @@
+﻿@model IEnumerable<BlurayStoreWeb.Models.Product>
+@{
+    ViewData["Title"] = "Hệ thống Đĩa phim Blu-ray & Thiết bị Đầu phát";
+    var brands = ViewBag.Brands as List<BlurayStoreWeb.Models.Brand>;
+}
+
+<div class="container py-4">
+    <div class="p-4 mb-4 bg-dark text-white rounded-3 shadow-sm">
+        <h2 class="fw-bold mb-1">Blu-ray & 4K UHD Player Store</h2>
+        <p class="mb-0 text-light opacity-75">Chuyên trang đĩa phim vật lý chuẩn 4K UHD, Steelbook giới hạn và thiết bị đầu phát cao cấp</p>
+    </div>
+
+    <!-- BỘ LỌC THÔNG SỐ CHUYÊN SÂU (FR-02) -->
+    <form method="get" asp-action="Index" class="card card-body shadow-sm mb-4 bg-light">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Từ khóa (Tên phim, Đạo diễn, Diễn viên, SKU)</label>
+                <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control" placeholder="VD: Oppenheimer, Nolan, Panasonic..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Loại sản phẩm</label>
+                <select name="productType" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Disc" selected="@(ViewBag.CurrentType == "Disc")">Đĩa phim Blu-ray</option>
+                    <option value="Player" selected="@(ViewBag.CurrentType == "Player")">Thiết bị Đầu phát</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Độ phân giải</label>
+                <select name="resolution" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    <option value="4K UHD" selected="@(ViewBag.CurrentResolution == "4K UHD")">4K UHD (2160p)</option>
+                    <option value="1080p" selected="@(ViewBag.CurrentResolution == "1080p")">1080p Blu-ray</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Chuẩn âm thanh</label>
+                <select name="audioFormat" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Dolby Atmos" selected="@(ViewBag.CurrentAudio == "Dolby Atmos")">Dolby Atmos</option>
+                    <option value="DTS:X" selected="@(ViewBag.CurrentAudio == "DTS:X")">DTS:X</option>
+                    <option value="DTS-HD MA" selected="@(ViewBag.CurrentAudio == "DTS-HD MA")">DTS-HD MA</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Mã vùng (Region)</label>
+                <select name="regionCode" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Region Free" selected="@(ViewBag.CurrentRegion == "Region Free")">Region Free</option>
+                    <option value="Region A" selected="@(ViewBag.CurrentRegion == "Region A")">Region A</option>
+                    <option value="Region B" selected="@(ViewBag.CurrentRegion == "Region B")">Region B</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Định dạng vỏ (Packaging)</label>
+                <select name="packagingType" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Steelbook" selected="@(ViewBag.CurrentPackaging == "Steelbook")">Steelbook Giới hạn</option>
+                    <option value="Boxset" selected="@(ViewBag.CurrentPackaging == "Boxset")">Boxset</option>
+                    <option value="Collector's Edition" selected="@(ViewBag.CurrentPackaging == "Collector's Edition")">Collector's Edition</option>
+                    <option value="Standard" selected="@(ViewBag.CurrentPackaging == "Standard")">Bản tiêu chuẩn</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Hãng phát hành / Thương hiệu</label>
+                <select name="brandId" class="form-select">
+                    <option value="">-- Tất cả thương hiệu --</option>
+                    @if (brands != null)
+                    {
+                        foreach (var b in brands)
+                        {
+                            <option value="@b.BrandId" selected="@(ViewBag.CurrentBrand == b.BrandId)">@b.BrandName</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary px-4">Lọc thông số</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa bộ lọc</a>
+            </div>
+        </div>
+    </form>
+
+    <!-- DANH SÁCH SẢN PHẨM -->
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-dark">@item.Brand.BrandName</span>
+                            <small class="text-muted">SKU: @item.Sku</small>
+                        </div>
+
+                        <h5 class="card-title fw-bold">@item.ProductName</h5>
+
+                        @if (item.ProductType == "Disc" && item.DiscSpecification != null)
+                        {
+                            <div class="mb-2">
+                                <span class="badge bg-primary">@item.DiscSpecification.Resolution</span>
+                                @if (!string.IsNullOrEmpty(item.DiscSpecification.Hdrformat))
+                                {
+                                    <span class="badge bg-danger">@item.DiscSpecification.Hdrformat</span>
+                                }
+                                <span class="badge bg-info text-dark">@item.DiscSpecification.AudioFormat</span>
+                                <span class="badge bg-secondary">@item.DiscSpecification.RegionCode</span>
+                                <span class="badge bg-warning text-dark">@item.DiscSpecification.PackagingType</span>
+                            </div>
+                            <p class="small text-muted mb-1">
+                                <strong>Đạo diễn:</strong> @item.DiscSpecification.Director <br />
+                                <strong>Diễn viên:</strong> @item.DiscSpecification.CastMembers <br />
+                                <strong>Phụ đề:</strong> @item.DiscSpecification.Subtitles
+                            </p>
+                        }
+                        else if (item.ProductType == "Player" && item.PlayerSpecification != null)
+                        {
+                            <div class="mb-2">
+                                <span class="badge bg-success">@(item.PlayerSpecification.Supports4Kuhd ? "Hỗ trợ 4K UHD" : "1080p")</span>
+                                <span class="badge bg-secondary">@item.PlayerSpecification.SupportedRegions</span>
+                            </div>
+                            <p class="small text-muted mb-1">
+                                <strong>Âm thanh:</strong> @item.PlayerSpecification.SupportedAudioFormats <br />
+                                <strong>Kết nối:</strong> @item.PlayerSpecification.ConnectionPorts
+                            </p>
+                        }
+
+                        <div class="mt-auto pt-3">
+                            <h4 class="text-danger fw-bold mb-3">@item.Price.ToString("N0") đ</h4>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                @if (item.StockQuantity <= item.MinStockAlert && item.StockQuantity > 0)
+                                {
+                                    <span class="badge bg-danger">Sắp hết (Còn @item.StockQuantity)</span>
+                                }
+                                else if (item.StockQuantity > 0)
+                                {
+                                    <span class="badge bg-success">Còn hàng (@item.StockQuantity)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Hết hàng</span>
+                                }
+
+                                <button class="btn btn-sm btn-dark">+ Thêm vào giỏ</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,187 @@
+-- 1. KHỞI TẠO CƠ SỞ DỮ LIỆU
+CREATE DATABASE BlurayStoreDB;
+GO
+USE BlurayStoreDB;
+GO
+
+-- 2. BẢNG NGƯỜI DÙNG & PHÂN QUYỀN (FR-01, FR-10, NFR-04)
+CREATE TABLE Users (
+    UserId INT IDENTITY(1,1) PRIMARY KEY,
+    FullName NVARCHAR(100) NOT NULL,
+    Email VARCHAR(100) NOT NULL UNIQUE,
+    PasswordHash VARCHAR(255) NOT NULL, -- Lưu chuỗi băm BCrypt / SHA-256
+    Phone VARCHAR(20) NULL,
+    Address NVARCHAR(255) NULL,
+    Role VARCHAR(30) NOT NULL DEFAULT 'Customer' 
+        CHECK (Role IN ('Customer', 'WarehouseStaff', 'Admin')), -- 3 cấp phân quyền
+    VipPoints DECIMAL(18,2) NOT NULL DEFAULT 0, -- Ví điểm thưởng tích lũy 1%
+    IsActive BIT NOT NULL DEFAULT 1,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+GO
+
+-- 3. BẢNG THƯƠNG HIỆU / HÃNG PHÁT HÀNH (FR-02, FR-06)
+CREATE TABLE Brands (
+    BrandId INT IDENTITY(1,1) PRIMARY KEY,
+    BrandName NVARCHAR(100) NOT NULL UNIQUE, -- Sony, Panasonic, Criterion, Warner Bros...
+    BrandType VARCHAR(30) NOT NULL CHECK (BrandType IN ('Studio', 'Hardware', 'Both'))
+);
+GO
+
+-- 4. BẢNG SẢN PHẨM CHUNG (FR-02, FR-05, FR-07, FR-08)
+CREATE TABLE Products (
+    ProductId INT IDENTITY(1,1) PRIMARY KEY,
+    SKU VARCHAR(50) NOT NULL UNIQUE, -- Mã đơn vị lưu kho
+    ProductName NVARCHAR(200) NOT NULL,
+    ProductType VARCHAR(20) NOT NULL CHECK (ProductType IN ('Disc', 'Player')),
+    BrandId INT NOT NULL FOREIGN KEY REFERENCES Brands(BrandId),
+    Price DECIMAL(18,2) NOT NULL CHECK (Price >= 0),
+    AverageCost DECIMAL(18,2) NOT NULL DEFAULT 0, -- Giá vốn bình quân
+    StockQuantity INT NOT NULL DEFAULT 0 CHECK (StockQuantity >= 0),
+    MinStockAlert INT NOT NULL DEFAULT 5, -- Ngưỡng cảnh báo tồn kho tối thiểu (< 5)
+    IsPreOrder BIT NOT NULL DEFAULT 0, -- Cho phép Đặt hàng trước (Pre-order)
+    ReleaseDate DATE NULL,
+    ImageUrl NVARCHAR(500) NULL,
+    Description NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+GO
+
+-- 5. BẢNG THÔNG SỐ KỸ THUẬT ĐĨA BLU-RAY (FR-02, FR-03)
+CREATE TABLE DiscSpecifications (
+    ProductId INT PRIMARY KEY FOREIGN KEY REFERENCES Products(ProductId) ON DELETE CASCADE,
+    Resolution VARCHAR(30) NOT NULL CHECK (Resolution IN ('4K UHD', '1080p')),
+    HDRFormat VARCHAR(50) NULL, -- Dolby Vision, HDR10, HDR10+
+    AudioFormat VARCHAR(50) NOT NULL, -- Dolby Atmos, DTS:X, DTS-HD MA
+    RegionCode VARCHAR(20) NOT NULL CHECK (RegionCode IN ('Region A', 'Region B', 'Region C', 'Region Free')),
+    PackagingType VARCHAR(50) NOT NULL CHECK (PackagingType IN ('Standard', 'Steelbook', 'Boxset', 'Collector''s Edition')),
+    Director NVARCHAR(150) NULL,
+    CastMembers NVARCHAR(300) NULL,
+    Subtitles NVARCHAR(150) NULL
+);
+GO
+
+-- 6. BẢNG THÔNG SỐ KỸ THUẬT ĐẦU PHÁT (FR-02, FR-03)
+CREATE TABLE PlayerSpecifications (
+    ProductId INT PRIMARY KEY FOREIGN KEY REFERENCES Products(ProductId) ON DELETE CASCADE,
+    Supports4KUHD BIT NOT NULL DEFAULT 1, -- Hỗ trợ đọc đĩa 4K UHD
+    SupportedRegions VARCHAR(50) NOT NULL, -- Region A, Region B, Region Free...
+    SupportedAudioFormats NVARCHAR(150) NOT NULL, -- Dolby Atmos, DTS:X...
+    ConnectionPorts NVARCHAR(200) NOT NULL -- Dual HDMI 2.1, Optical, Coaxial, LAN...
+);
+GO
+
+-- 7. BẢNG MÃ KHUYẾN MÃI / COUPON (UC_BH_01 - Luồng 4a)
+CREATE TABLE Coupons (
+    CouponId INT IDENTITY(1,1) PRIMARY KEY,
+    CouponCode VARCHAR(50) NOT NULL UNIQUE,
+    DiscountAmount DECIMAL(18,2) NOT NULL,
+    MinOrderValue DECIMAL(18,2) NOT NULL DEFAULT 0,
+    ExpiryDate DATETIME2 NOT NULL,
+    IsActive BIT NOT NULL DEFAULT 1
+);
+GO
+
+-- 8. BẢNG GIỎ HÀNG (FR-03, UC_BH_01)
+CREATE TABLE CartItems (
+    CartItemId INT IDENTITY(1,1) PRIMARY KEY,
+    UserId INT NOT NULL FOREIGN KEY REFERENCES Users(UserId) ON DELETE CASCADE,
+    ProductId INT NOT NULL FOREIGN KEY REFERENCES Products(ProductId) ON DELETE CASCADE,
+    Quantity INT NOT NULL CHECK (Quantity > 0),
+    UpdatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT UQ_Cart_User_Product UNIQUE (UserId, ProductId)
+);
+GO
+
+-- 9. BẢNG ĐƠN HÀNG & CHI TIẾT ĐƠN HÀNG (FR-03, FR-04, FR-05, UC_BH_01)
+CREATE TABLE Orders (
+    OrderId INT IDENTITY(1,1) PRIMARY KEY,
+    OrderCode VARCHAR(30) NOT NULL UNIQUE,
+    UserId INT NOT NULL FOREIGN KEY REFERENCES Users(UserId),
+    ShippingAddress NVARCHAR(255) NOT NULL,
+    ContactPhone VARCHAR(20) NOT NULL,
+    ShippingCarrier NVARCHAR(50) NOT NULL,
+    SubTotal DECIMAL(18,2) NOT NULL,
+    VatAmount DECIMAL(18,2) NOT NULL,
+    ShippingFee DECIMAL(18,2) NOT NULL,
+    CouponDiscount DECIMAL(18,2) NOT NULL DEFAULT 0,
+    VipPointsUsed DECIMAL(18,2) NOT NULL DEFAULT 0,
+    TotalAmount DECIMAL(18,2) NOT NULL,
+    PaymentMethod VARCHAR(30) NOT NULL CHECK (PaymentMethod IN ('COD', 'VNPAY', 'MoMo', 'VietQR')),
+    OrderStatus VARCHAR(30) NOT NULL DEFAULT 'Pending'
+        CHECK (OrderStatus IN ('Pending', 'Paid', 'PreOrder_Waiting', 'Packaging', 'Shipping', 'Completed', 'Cancelled')),
+    TrackingNumber VARCHAR(50) NULL, -- Mã vận đơn do nhân viên kho cập nhật
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+GO
+
+CREATE TABLE OrderDetails (
+    OrderDetailId INT IDENTITY(1,1) PRIMARY KEY,
+    OrderId INT NOT NULL FOREIGN KEY REFERENCES Orders(OrderId) ON DELETE CASCADE,
+    ProductId INT NOT NULL FOREIGN KEY REFERENCES Products(ProductId),
+    Quantity INT NOT NULL CHECK (Quantity > 0),
+    UnitPrice DECIMAL(18,2) NOT NULL
+);
+GO
+
+-- 10. BẢNG PHIẾU NHẬP KHO & CHI TIẾT NHẬP KHO (FR-06)
+CREATE TABLE StockReceipts (
+    ReceiptId INT IDENTITY(1,1) PRIMARY KEY,
+    ReceiptCode VARCHAR(30) NOT NULL UNIQUE,
+    WarehouseStaffId INT NOT NULL FOREIGN KEY REFERENCES Users(UserId),
+    SupplierName NVARCHAR(150) NOT NULL,
+    TotalCost DECIMAL(18,2) NOT NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+GO
+
+CREATE TABLE StockReceiptDetails (
+    ReceiptDetailId INT IDENTITY(1,1) PRIMARY KEY,
+    ReceiptId INT NOT NULL FOREIGN KEY REFERENCES StockReceipts(ReceiptId) ON DELETE CASCADE,
+    ProductId INT NOT NULL FOREIGN KEY REFERENCES Products(ProductId),
+    Quantity INT NOT NULL CHECK (Quantity > 0),
+    ImportCost DECIMAL(18,2) NOT NULL -- Giá vốn nhập theo lô
+);
+GO
+
+-- 11. BẢNG NHẬT KÝ KIỂM TOÁN HỆ THỐNG (NFR-03, NFR-04)
+CREATE TABLE SystemAuditLogs (
+    LogId BIGINT IDENTITY(1,1) PRIMARY KEY,
+    UserId INT NULL FOREIGN KEY REFERENCES Users(UserId),
+    ActionType VARCHAR(100) NOT NULL, -- UpdateStock, ChangePrice, ChangeOrderStatus...
+    TableName VARCHAR(50) NOT NULL,
+    RecordId VARCHAR(50) NOT NULL,
+    OldValue NVARCHAR(MAX) NULL,
+    NewValue NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+);
+GO
+
+-- 12. THIẾT LẬP CHỈ MỤC TỐI ƯU TỐC ĐỘ LỌC DƯỚI 1.0 GIÂY (NFR-01)
+CREATE NONCLUSTERED INDEX IX_DiscSpecifications_Filter 
+ON DiscSpecifications (Resolution, AudioFormat, RegionCode, PackagingType);
+
+CREATE NONCLUSTERED INDEX IX_Products_Brand_Type 
+ON Products (BrandId, ProductType, Price) INCLUDE (ProductName, SKU, StockQuantity);
+GO
+
+-- 13. DỮ LIỆU MẪU BAN ĐẦU (SEED DATA ĐỂ KIỂM THỬ)
+INSERT INTO Brands (BrandName, BrandType) VALUES 
+(N'Universal Pictures', 'Studio'),
+(N'Warner Bros.', 'Studio'),
+(N'Criterion Collection', 'Studio'),
+(N'Panasonic', 'Hardware'),
+(N'Sony', 'Both');
+
+-- Thêm 1 Đĩa 4K UHD Steelbook & 1 Đầu phát 4K mẫu
+INSERT INTO Products (SKU, ProductName, ProductType, BrandId, Price, AverageCost, StockQuantity, MinStockAlert, IsPreOrder, ReleaseDate, Description)
+VALUES 
+('DISC-4K-OPP-01', N'Oppenheimer (4K UHD + Blu-ray Limited Edition Steelbook)', 'Disc', 1, 1250000, 900000, 4, 5, 0, '2023-11-21', N'Ấn phẩm Steelbook giới hạn chuẩn 4K UHD.'),
+('PLAY-PANA-UB820', N'Đầu phát 4K Blu-ray Panasonic DP-UB820', 'Player', 4, 11500000, 9200000, 8, 5, 0, '2024-01-15', N'Đầu phát 4K UHD hỗ trợ Dolby Vision, HDR10+ và xử lý âm thanh HCX.');
+
+INSERT INTO DiscSpecifications (ProductId, Resolution, HDRFormat, AudioFormat, RegionCode, PackagingType, Director, CastMembers, Subtitles)
+VALUES (1, '4K UHD', 'HDR10', 'DTS-HD MA', 'Region Free', 'Steelbook', N'Christopher Nolan', N'Cillian Murphy, Emily Blunt, Robert Downey Jr.', N'English, Vietnamese');
+
+INSERT INTO PlayerSpecifications (ProductId, Supports4KUHD, SupportedRegions, SupportedAudioFormats, ConnectionPorts)
+VALUES (2, 1, 'Region A, Region Free', 'Dolby Atmos, DTS:X, DTS-HD MA', 'Dual HDMI, Optical, Coaxial, LAN, USB 3.0');
+GO
