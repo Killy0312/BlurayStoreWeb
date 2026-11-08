@@ -1,0 +1,52 @@
+﻿@{
+    ViewData["Title"] = "Đăng nhập hệ thống";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white text-center py-3">
+                    <h4 class="mb-0 fw-bold">Đăng nhập Hệ thống</h4>
+                </div>
+                <div class="card-body p-4">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success">@TempData["Success"]</div>
+                    }
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="alert alert-danger">@ViewBag.Error</div>
+                    }
+
+                    <form method="post" asp-action="Login">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Email đăng nhập</label>
+                            <input type="email" name="email" class="form-control" required placeholder="Nhập email..." />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Mật khẩu</label>
+                            <input type="password" name="password" class="form-control" required placeholder="Nhập mật khẩu..." />
+                        </div>
+                        <button type="submit" class="btn btn-dark w-100 py-2 fw-bold">Đăng nhập</button>
+                    </form>
+
+                    <hr />
+                    <div class="small text-muted bg-light p-3 rounded border">
+                        <strong>Tài khoản mẫu kiểm thử 3 tác nhân (Mật khẩu chung: <code>123456</code>):</strong>
+                        <ul class="mb-0 mt-1 ps-3">
+                            <li>Khách hàng VIP: <code>khachhang@bluray.vn</code></li>
+                            <li>Nhân viên kho: <code>kho@bluray.vn</code></li>
+                            <li>Quản trị viên: <code>admin@bluray.vn</code></li>
+                        </ul>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <span>Chưa có tài khoản? </span>
+                        <a asp-action="Register" class="fw-bold text-decoration-none">Đăng ký ngay</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
