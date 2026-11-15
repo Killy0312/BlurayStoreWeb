@@ -1,0 +1,121 @@
+﻿@model BlurayStoreWeb.Models.Order
+@{
+    ViewData["Title"] = "Hóa đơn điện tử " + Model.OrderCode;
+}
+
+<div class="py-4">
+    @if (TempData["OrderSuccess"] != null)
+    {
+        <div class="alert alert-dark rounded-0 mb-4 fw-bold">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["OrderSuccess"]
+        </div>
+    }
+
+    <div class="border p-4 p-md-5 mx-auto" style="max-width: 850px; background-color: var(--bw-card);">
+        <div class="d-flex flex-wrap justify-content-between align-items-start border-bottom border-2 pb-3 mb-4">
+            <div>
+                <h3 class="fw-black text-uppercase mb-1">HÓA ĐƠN ĐIỆN TỬ</h3>
+                <div class="small text-muted">Mã đơn hàng: <strong class="text-dark">@Model.OrderCode</strong></div>
+                <div class="small text-muted">Ngày lập: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+            <div class="text-md-end mt-2 mt-md-0">
+                <span class="badge bg-dark text-white rounded-0 px-3 py-2 text-uppercase">
+                    Trạng thái: @Model.OrderStatus
+                </span>
+                <div class="small fw-bold mt-1">Thanh toán: @Model.PaymentMethod</div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4 small">
+            <div class="col-md-6">
+                <div class="fw-bold text-uppercase mb-1">Thông tin Khách hàng:</div>
+                <div>Họ tên: <strong>@Model.User.FullName</strong></div>
+                <div>Điện thoại: @Model.ContactPhone</div>
+                <div>Địa chỉ: @Model.ShippingAddress</div>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <div class="fw-bold text-uppercase mb-1">Đơn vị vận chuyển:</div>
+                <div>@Model.ShippingCarrier</div>
+                <div>Ví điểm VIP hiện tại: <strong>@Model.User.VipPoints.ToString("N0") điểm</strong></div>
+            </div>
+        </div>
+
+        <table class="table table-bordered small mb-4">
+            <thead style="background-color: var(--bw-surface);">
+                <tr class="text-uppercase">
+                    <th>Sản phẩm</th>
+                    <th class="text-center">SL</th>
+                    <th class="text-end">Đơn giá</th>
+                    <th class="text-end">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model.OrderDetails)
+                {
+                    <tr>
+                        <td>
+                            <strong>@d.Product.ProductName</strong><br />
+                            <span class="text-muted">SKU: @d.Product.Sku</span>
+                        </td>
+                        <td class="text-center">@d.Quantity</td>
+                        <td class="text-end">@d.UnitPrice.ToString("N0") đ</td>
+                        <td class="text-end fw-bold">@((d.Quantity * d.UnitPrice).ToString("N0")) đ</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="row justify-content-end mb-4">
+            <div class="col-md-6">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Tổng tiền hàng:</span>
+                    <span>@Model.SubTotal.ToString("N0") đ</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Thuế VAT (10%):</span>
+                    <span>@Model.VatAmount.ToString("N0") đ</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>Phí vận chuyển:</span>
+                    <span>@Model.ShippingFee.ToString("N0") đ</span>
+                </div>
+                @if (Model.CouponDiscount > 0)
+                {
+                    <div class="d-flex justify-content-between small mb-1 text-success">
+                        <span>Giảm giá Coupon:</span>
+                        <span>-@Model.CouponDiscount.ToString("N0") đ</span>
+                    </div>
+                }
+                @if (Model.VipPointsUsed > 0)
+                {
+                    <div class="d-flex justify-content-between small mb-1 text-success">
+                        <span>Dùng điểm VIP:</span>
+                        <span>-@Model.VipPointsUsed.ToString("N0") đ</span>
+                    </div>
+                }
+                <div class="d-flex justify-content-between fw-black fs-5 border-top border-dark pt-2 mt-2">
+                    <span>TỔNG THANH TOÁN:</span>
+                    <span>@Model.TotalAmount.ToString("N0") đ</span>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.PaymentMethod != "COD")
+        {
+            <div class="border p-3 mb-4 text-center" style="background-color: var(--bw-surface);">
+                <div class="fw-bold small mb-2">MÃ THANH TOÁN ĐIỆN TỬ (@Model.PaymentMethod)</div>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=@Model.OrderCode-@Model.TotalAmount" alt="VietQR" class="border p-1 bg-white mb-2" />
+                <div class="small text-muted">Giao dịch đã được ghi nhận qua cổng thanh toán @Model.PaymentMethod.</div>
+            </div>
+        }
+
+        <div class="d-flex justify-content-between">
+            <button onclick="window.print()" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
+                <i class="bi bi-printer me-1"></i> In hóa đơn
+            </button>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-dark btn-sm rounded-0 fw-bold px-4">
+                Về Trang chủ
+            </a>
+        </div>
+    </div>
+</div>

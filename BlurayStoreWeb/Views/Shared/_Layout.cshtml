@@ -1,8 +1,18 @@
 ﻿@using Microsoft.AspNetCore.Http
+@using System.Text.Json
+@using BlurayStoreWeb.Models
 @{
     var userId = Context.Session.GetInt32("UserId");
     var fullName = Context.Session.GetString("FullName");
     var role = Context.Session.GetString("Role");
+
+    int cartCount = 0;
+    var cartJson = Context.Session.GetString("BLURAY_CART");
+    if (!string.IsNullOrEmpty(cartJson))
+    {
+        var items = JsonSerializer.Deserialize<List<CartSessionItem>>(cartJson);
+        if (items != null) cartCount = items.Sum(i => i.Quantity);
+    }
 }
 <!DOCTYPE html>
 <html lang="vi" data-bs-theme="light" id="htmlRoot">
@@ -45,7 +55,6 @@
             transition: background-color 0.2s ease, color 0.2s ease;
         }
 
-        /* Dải Top Banner Phim trên cùng */
         .top-promo-strip {
             background: #000000;
             color: #ffffff;
@@ -54,14 +63,12 @@
             border-bottom: 1px solid #27272a;
         }
 
-        /* Header chính Đen tuyền */
         .main-header-bw {
             background-color: #09090b;
             color: #ffffff;
             padding: 16px 0;
         }
 
-        /* Thanh Menu danh mục phụ - Tương phản cao */
         .sub-navbar-bw {
             background-color: #18181b;
             border-top: 1px solid #27272a;
@@ -83,7 +90,6 @@
                     color: #ffffff;
                 }
 
-            /* Nút Tất cả sản phẩm nổi bật - Đảm bảo chữ đen rõ nét trên nền trắng */
             .sub-navbar-bw .nav-link-featured {
                 background-color: #ffffff !important;
                 color: #09090b !important;
@@ -121,14 +127,14 @@
     </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
-    <!-- 1. DẢI BANNER TRÊN CÙNG -->
+    <!-- Dải thông báo trên cùng -->
     <div class="top-promo-strip py-2">
         <div class="container d-flex justify-content-between align-items-center">
             <div>
                 <span class="badge bg-white text-dark fw-extrabold me-2 rounded-0">4K MASTER</span>
                 <span>CHUYÊN TRANG ĐĨA PHIM BLU-RAY 4K ULTRA HD, STEELBOOK GIỚI HẠN & ĐẦU PHÁT CAO CẤP</span>
             </div>
-            <div class="d-none d-md-flex align-items-center gap-3">
+            <div class="d-none d-md-flex align-items-center gap-3 text-nowrap">
                 <span><i class="bi bi-award me-1"></i>Tích lũy 1% điểm VIP</span>
                 <span class="text-secondary">|</span>
                 <span><i class="bi bi-telephone me-1"></i>Hotline: 1900 6868</span>
@@ -136,14 +142,14 @@
         </div>
     </div>
 
-    <!-- 2. HEADER CHÍNH -->
+    <!-- Header chính -->
     <header class="sticky-top shadow-sm">
         <div class="main-header-bw">
             <div class="container">
                 <div class="row align-items-center g-3">
                     <!-- Logo -->
-                    <div class="col-lg-3 col-md-4">
-                        <a class="text-decoration-none d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <div class="col-lg-auto col-md-4">
+                        <a class="text-decoration-none d-flex align-items-center gap-2 text-nowrap" asp-controller="Home" asp-action="Index">
                             <div class="bg-white text-dark px-2 py-1 fw-black fs-4 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
                                 <i class="bi bi-disc-fill"></i>
                             </div>
@@ -154,46 +160,48 @@
                         </a>
                     </div>
 
-                    <!-- Thanh tìm kiếm trung tâm -->
-                    <div class="col-lg-5 col-md-8">
+                    <!-- Thanh tìm kiếm co giãn ở giữa -->
+                    <div class="col-lg col-md-8">
                         <form method="get" asp-controller="Products" asp-action="Index" class="input-group">
-                            <select name="productType" class="form-select bg-light text-dark fw-bold border-0 rounded-0" style="max-width: 135px; font-size: 0.84rem;">
+                            <select name="productType" class="form-select bg-light text-dark fw-bold border-0 rounded-0" style="max-width: 130px; font-size: 0.84rem;">
                                 <option value="">Tất cả</option>
                                 <option value="Disc">Đĩa Blu-ray</option>
                                 <option value="Player">Đầu phát 4K</option>
                             </select>
-                            <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control border-0 rounded-0" placeholder="Tìm tên phim, đạo diễn, diễn viên, đầu phát..." />
-                            <button class="btn btn-light fw-extrabold px-4 border-start rounded-0 text-dark" type="submit">
+                            <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control border-0 rounded-0" placeholder="Tìm tên phim, đạo diễn, diễn viên..." />
+                            <button class="btn btn-light fw-extrabold px-3 border-start rounded-0 text-dark text-nowrap" type="submit">
                                 <i class="bi bi-search me-1"></i> TÌM
                             </button>
                         </form>
                     </div>
 
-                    <!-- Cụm nút Tài khoản, Giỏ hàng & Chuyển nền Đen/Trắng -->
-                    <div class="col-lg-4 col-12 d-flex justify-content-lg-end justify-content-between align-items-center gap-2">
-                        <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm px-2 py-1 rounded-0" title="Chuyển chế độ Trắng / Đen">
-                            <i class="bi bi-moon-stars-fill" id="themeIcon"></i> <span id="themeText" class="small fw-semibold">Nền Tối</span>
+                    <!-- Cụm nút chức năng nằm ngang trên một hàng -->
+                    <div class="col-lg-auto col-12 d-flex justify-content-lg-end align-items-center gap-2 flex-nowrap">
+                        <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm px-3 py-1 rounded-0 text-nowrap fw-semibold">
+                            <span id="themeText">Nền Tối</span>
                         </button>
 
-                        <a class="btn btn-outline-light btn-sm px-3 rounded-0 fw-semibold" asp-controller="Cart" asp-action="Index">
-                            <i class="bi bi-bag-check-fill me-1"></i> Giỏ hàng
+                        <a class="btn btn-outline-light btn-sm px-3 py-1 rounded-0 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" asp-controller="Cart" asp-action="Index">
+                            <i class="bi bi-bag-check-fill"></i>
+                            <span>Giỏ hàng</span>
+                            <span id="headerCartBadge" class="badge bg-white text-dark fw-extrabold rounded-0 ms-1">@cartCount</span>
                         </a>
 
                         @if (userId != null)
                         {
-                            <span class="badge bg-white text-dark py-2 px-2 rounded-0 fw-bold">
-                                <i class="bi bi-person-fill"></i> @fullName (@role)
+                            <span class="badge bg-white text-dark py-2 px-2 rounded-0 fw-bold text-nowrap">
+                                <i class="bi bi-person-fill"></i> @fullName
                             </span>
-                            <a class="btn btn-danger btn-sm rounded-0" asp-controller="Account" asp-action="Logout" title="Đăng xuất">
+                            <a class="btn btn-danger btn-sm rounded-0 text-nowrap" asp-controller="Account" asp-action="Logout" title="Đăng xuất">
                                 <i class="bi bi-box-arrow-right"></i>
                             </a>
                         }
                         else
                         {
-                            <a class="btn btn-light btn-sm fw-bold text-dark rounded-0 px-3" asp-controller="Account" asp-action="Login">
+                            <a class="btn btn-light btn-sm fw-bold text-dark rounded-0 px-3 py-1 text-nowrap" asp-controller="Account" asp-action="Login">
                                 Đăng nhập
                             </a>
-                            <a class="btn btn-outline-secondary text-white btn-sm rounded-0 px-3" asp-controller="Account" asp-action="Register">
+                            <a class="btn btn-outline-secondary text-white btn-sm rounded-0 px-3 py-1 text-nowrap" asp-controller="Account" asp-action="Register">
                                 Đăng ký
                             </a>
                         }
@@ -202,24 +210,24 @@
             </div>
         </div>
 
-        <!-- 3. THANH MENU DANH MỤC NGANG -->
+        <!-- Thanh menu danh mục ngang -->
         <nav class="navbar navbar-expand-lg sub-navbar-bw py-0">
             <div class="container">
                 <div class="navbar-nav d-flex flex-row flex-wrap w-100 justify-content-between">
                     <div class="d-flex flex-wrap">
-                        <a class="nav-link nav-link-featured" asp-controller="Products" asp-action="Index">
+                        <a class="nav-link nav-link-featured text-nowrap" asp-controller="Products" asp-action="Index">
                             <i class="bi bi-grid-fill me-1"></i> TẤT CẢ SẢN PHẨM
                         </a>
-                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-productType="Disc" asp-route-resolution="4K UHD">
+                        <a class="nav-link text-nowrap" asp-controller="Products" asp-action="Index" asp-route-productType="Disc" asp-route-resolution="4K UHD">
                             4K ULTRA HD MOVIES
                         </a>
-                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-packagingType="Steelbook">
+                        <a class="nav-link text-nowrap" asp-controller="Products" asp-action="Index" asp-route-packagingType="Steelbook">
                             STEELBOOK GIỚI HẠN
                         </a>
-                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-packagingType="Boxset">
+                        <a class="nav-link text-nowrap" asp-controller="Products" asp-action="Index" asp-route-packagingType="Boxset">
                             BOXSET & CRITERION
                         </a>
-                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-productType="Player">
+                        <a class="nav-link text-nowrap" asp-controller="Products" asp-action="Index" asp-route-productType="Player">
                             THIẾT BỊ ĐẦU PHÁT 4K
                         </a>
                     </div>
@@ -227,13 +235,13 @@
                     <div class="d-flex">
                         @if (role == "WarehouseStaff" || role == "Admin")
                         {
-                            <a class="nav-link text-info" asp-controller="Warehouse" asp-action="Index">
+                            <a class="nav-link text-info text-nowrap" asp-controller="Warehouse" asp-action="Index">
                                 <i class="bi bi-box-seam me-1"></i> QUẢN LÝ KHO
                             </a>
                         }
                         @if (role == "Admin")
                         {
-                            <a class="nav-link text-warning" asp-controller="Admin" asp-action="Dashboard">
+                            <a class="nav-link text-warning text-nowrap" asp-controller="Admin" asp-action="Dashboard">
                                 <i class="bi bi-bar-chart-fill me-1"></i> QUẢN TRỊ ADMIN
                             </a>
                         }
@@ -243,14 +251,39 @@
         </nav>
     </header>
 
-    <!-- NỘI DUNG CHÍNH -->
+    <!-- Nội dung chính & Thông báo thêm vào giỏ hàng -->
     <div class="container flex-grow-1">
+        @if (TempData["CartSuccess"] != null)
+        {
+            <div class="alert alert-dark border-dark rounded-0 mt-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm" role="alert">
+                <div class="fw-bold">
+                    <i class="bi bi-check-circle-fill me-2"></i> @TempData["CartSuccess"]
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a asp-controller="Cart" asp-action="Index" class="btn btn-light btn-sm rounded-0 fw-extrabold text-dark">
+                        XEM GIỎ HÀNG & THANH TOÁN &raquo;
+                    </a>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+
+        @if (TempData["CartError"] != null)
+        {
+            <div class="alert alert-danger rounded-0 mt-3 mb-0 d-flex justify-content-between align-items-center" role="alert">
+                <div class="fw-bold">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["CartError"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
         <main role="main" class="pb-5">
             @RenderBody()
         </main>
     </div>
 
-    <!-- 4. FOOTER -->
+    <!-- Footer -->
     <footer class="footer-bw pt-5 pb-4 mt-auto">
         <div class="container">
             <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
@@ -301,7 +334,6 @@
     <script>
         const htmlRoot = document.getElementById('htmlRoot');
         const toggleBtn = document.getElementById('themeToggleBtn');
-        const themeIcon = document.getElementById('themeIcon');
         const themeText = document.getElementById('themeText');
 
         const savedTheme = localStorage.getItem('bw_theme') || 'light';
@@ -316,13 +348,7 @@
 
         function applyTheme(theme) {
             htmlRoot.setAttribute('data-bs-theme', theme);
-            if (theme === 'dark') {
-                themeIcon.className = 'bi bi-sun-fill text-warning';
-                themeText.textContent = 'Nền Trắng';
-            } else {
-                themeIcon.className = 'bi bi-moon-stars-fill';
-                themeText.textContent = 'Nền Tối';
-            }
+            themeText.textContent = theme === 'dark' ? 'Nền Trắng' : 'Nền Tối';
         }
     </script>
     @await RenderSectionAsync("Scripts", required: false)

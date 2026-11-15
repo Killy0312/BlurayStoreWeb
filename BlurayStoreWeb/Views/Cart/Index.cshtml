@@ -1,0 +1,255 @@
+﻿@model List<BlurayStoreWeb.Models.CartSessionItem>
+@{
+    ViewData["Title"] = "Giỏ hàng của bạn";
+    bool isLoggedIn = ViewBag.IsLoggedIn == true;
+    bool show4KWarning = ViewBag.Show4KWarning == true;
+    var suggestedPlayer = ViewBag.SuggestedPlayer as BlurayStoreWeb.Models.Product;
+
+    decimal subTotal = Model.Sum(c => c.LineTotal);
+    bool hasZeroQty = Model.Any(c => c.Quantity <= 0);
+    int totalQty = Model.Sum(c => c.Quantity);
+    string fallbackCover = "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=400&q=80";
+}
+
+<div class="py-4">
+    <div class="d-flex justify-content-between align-items-center border-bottom border-2 pb-2 mb-4">
+        <h3 class="fw-black text-uppercase mb-0">
+            <i class="bi bi-bag-check-fill me-2"></i>Giỏ hàng của bạn (<span id="cartTitleCount">@totalQty</span> sản phẩm)
+        </h3>
+        <a asp-controller="Products" asp-action="Index" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
+            &laquo; Tiếp tục chọn đĩa / thiết bị
+        </a>
+    </div>
+
+    <!-- Cảnh báo tương thích đầu phát 4K (FR-03 & UC_BH_01) -->
+    @if (show4KWarning)
+    {
+        <div class="border border-dark p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: var(--bw-surface);">
+            <div>
+                <div class="fw-extrabold small text-uppercase mb-1">
+                    <i class="bi bi-exclamation-diamond-fill me-1"></i> Lưu ý tương thích phần cứng 4K UHD
+                </div>
+                <p class="small text-muted mb-0">
+                    Giỏ hàng của bạn đang có <strong>Đĩa 4K Ultra HD</strong> nhưng chưa có <strong>Đầu phát 4K chuyên dụng</strong>. Đầu đĩa Blu-ray 1080p thông thường sẽ không đọc được định dạng này.
+                </p>
+            </div>
+            @if (suggestedPlayer != null)
+            {
+                <a asp-controller="Cart" asp-action="Add" asp-route-productId="@suggestedPlayer.ProductId"
+                   class="btn btn-dark btn-sm rounded-0 fw-bold text-nowrap">
+                    + Mua kèm Combo: @suggestedPlayer.ProductName (@suggestedPlayer.Price.ToString("N0") đ)
+                </a>
+            }
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="border p-5 text-center" style="background-color: var(--bw-card);">
+            <i class="bi bi-cart-x display-3 text-muted"></i>
+            <h5 class="fw-bold mt-3">Giỏ hàng của bạn đang trống</h5>
+            <p class="small text-muted mb-4">Hãy chọn thêm các ấn phẩm đĩa phim 4K UHD, Steelbook hoặc đầu phát để tiến hành đặt hàng.</p>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-dark rounded-0 px-4 py-2 fw-bold">
+                KHÁM PHÁ DANH MỤC SẢN PHẨM
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <!-- Cột trái: Danh sách sản phẩm trong giỏ & Tăng/giảm số lượng -->
+            <div class="col-lg-8">
+                <div class="table-responsive border" style="background-color: var(--bw-card);">
+                    <table class="table align-middle mb-0">
+                        <thead style="background-color: var(--bw-surface);">
+                            <tr class="small text-uppercase fw-bold">
+                                <th class="ps-3">Sản phẩm</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-center" style="width: 155px;">Số lượng</th>
+                                <th class="text-end">Thành tiền</th>
+                                <th class="text-center">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr id="row-@item.ProductId">
+                                    <td class="ps-3 py-3">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? fallbackCover : item.ImageUrl)"
+                                                 style="width: 56px; height: 78px; object-fit: cover;" class="border" alt="@item.ProductName"
+                                                 onerror="this.onerror=null; this.src='@fallbackCover';" />
+                                            <div>
+                                                <span class="badge bg-dark text-white rounded-0 mb-1" style="font-size: 0.65rem;">@item.BrandName</span>
+                                                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"
+                                                   class="fw-bold text-decoration-none d-block" style="color: var(--bw-text);">
+                                                    @item.ProductName
+                                                </a>
+                                                <small class="text-muted">SKU: @item.Sku | Tồn kho: @item.MaxStock</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-semibold text-nowrap">
+                                        @item.UnitPrice.ToString("N0") đ
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="input-group input-group-sm justify-content-center">
+                                            <button type="button" class="btn btn-outline-dark rounded-0 fw-bold"
+                                                    onclick="changeQty(@item.ProductId, -1, @item.MaxStock)">
+                                                -
+                                            </button>
+                                            <input type="number" id="qty-@item.ProductId" value="@item.Quantity" min="0" max="@item.MaxStock"
+                                                   class="form-control text-center fw-bold rounded-0" style="max-width: 54px;"
+                                                   onchange="setQty(@item.ProductId, this.value, @item.MaxStock)" />
+                                            <button type="button" class="btn btn-outline-dark rounded-0 fw-bold"
+                                                    onclick="changeQty(@item.ProductId, 1, @item.MaxStock)">
+                                                +
+                                            </button>
+                                        </div>
+                                        <small id="zeroWarn-@item.ProductId" class="text-danger fw-bold d-block mt-1 @(item.Quantity == 0 ? "" : "d-none")" style="font-size: 0.7rem;">
+                                            Số lượng đang là 0
+                                        </small>
+                                    </td>
+                                    <td class="text-end fw-black text-nowrap" id="lineTotal-@item.ProductId">
+                                        @item.LineTotal.ToString("N0") đ
+                                    </td>
+                                    <td class="text-center">
+                                        <a asp-controller="Cart" asp-action="Remove" asp-route-productId="@item.ProductId"
+                                           class="btn btn-outline-danger btn-sm rounded-0" title="Xóa khỏi giỏ">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cột phải: Tóm tắt tiền hàng & Kiểm tra điều kiện Thanh toán -->
+            <div class="col-lg-4">
+                <div class="border p-4" style="background-color: var(--bw-surface);">
+                    <h5 class="fw-black text-uppercase border-bottom border-2 pb-2 mb-3">Tóm tắt Đơn hàng</h5>
+
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span>Tạm tính tiền hàng:</span>
+                        <strong id="summarySubTotal">@subTotal.ToString("N0") đ</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span>Thuế VAT dự kiến (10%):</span>
+                        <strong id="summaryVat">@(Math.Round(subTotal * 0.10m, 0).ToString("N0")) đ</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3 small text-muted">
+                        <span>Phí vận chuyển:</span>
+                        <span>Tính ở bước thanh toán</span>
+                    </div>
+
+                    <div class="border-top border-dark pt-3 mb-3 d-flex justify-content-between align-items-baseline">
+                        <span class="fw-bold">Tổng tạm tính:</span>
+                        <span class="fs-4 fw-black" id="summaryGrandTotal">@((subTotal + Math.Round(subTotal * 0.10m, 0)).ToString("N0")) đ</span>
+                    </div>
+
+                    <!-- Cảnh báo nếu có sản phẩm số lượng bằng 0 -->
+                    <div id="zeroAlertBox" class="alert alert-danger rounded-0 small py-2 mb-3 @(hasZeroQty || totalQty == 0 ? "" : "d-none")">
+                        <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                        Không thể thanh toán khi có sản phẩm để số lượng bằng <strong>0</strong>. Vui lòng tăng số lượng hoặc xóa sản phẩm đó.
+                    </div>
+
+                    <!-- Cảnh báo nếu chưa đăng ký / đăng nhập tài khoản -->
+                    @if (!isLoggedIn)
+                    {
+                        <div class="alert alert-dark rounded-0 small py-2 mb-3">
+                            <i class="bi bi-person-lock me-1"></i>
+                            Bạn chưa đăng nhập tài khoản. Vui lòng <strong>Đăng nhập</strong> hoặc <strong>Đăng ký</strong> để mở trang thanh toán.
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-dark rounded-0 py-2 fw-extrabold">
+                                ĐĂNG NHẬP ĐỂ THANH TOÁN
+                            </a>
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-outline-dark rounded-0 py-2 fw-bold">
+                                CHƯA CÓ TÀI KHOẢN? ĐĂNG KÝ NGAY
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <a id="btnProceedCheckout" asp-controller="Order" asp-action="Checkout"
+                           class="btn btn-dark rounded-0 w-100 py-3 fw-extrabold @(hasZeroQty || totalQty == 0 ? "disabled" : "")">
+                            TIẾN HÀNH THANH TOÁN &raquo;
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function formatVND(amount) {
+            return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
+        }
+
+        function changeQty(productId, delta, maxStock) {
+            const input = document.getElementById('qty-' + productId);
+            let newVal = parseInt(input.value || '0') + delta;
+            if (newVal < 0) newVal = 0;
+            if (newVal > maxStock) newVal = maxStock;
+            input.value = newVal;
+            syncQuantity(productId, newVal);
+        }
+
+        function setQty(productId, val, maxStock) {
+            let newVal = parseInt(val || '0');
+            if (isNaN(newVal) || newVal < 0) newVal = 0;
+            if (newVal > maxStock) newVal = maxStock;
+            document.getElementById('qty-' + productId).value = newVal;
+            syncQuantity(productId, newVal);
+        }
+
+        function syncQuantity(productId, quantity) {
+            fetch('/Cart/UpdateQuantity', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `productId=${productId}&quantity=${quantity}`
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.success) return;
+
+                    // Cập nhật thành tiền từng sản phẩm
+                    document.getElementById('lineTotal-' + productId).textContent = formatVND(data.lineTotal);
+
+                    // Hiện/ẩn cảnh báo số lượng 0 trên từng dòng
+                    const rowWarn = document.getElementById('zeroWarn-' + productId);
+                    if (data.quantity === 0) {
+                        rowWarn.classList.remove('d-none');
+                    } else {
+                        rowWarn.classList.add('d-none');
+                    }
+
+                    // Cập nhật tổng tiền toàn giỏ hàng & số lượng trên Header
+                    const vat = Math.round(data.subTotal * 0.10);
+                    document.getElementById('summarySubTotal').textContent = formatVND(data.subTotal);
+                    document.getElementById('summaryVat').textContent = formatVND(vat);
+                    document.getElementById('summaryGrandTotal').textContent = formatVND(data.subTotal + vat);
+                    document.getElementById('cartTitleCount').textContent = data.totalQty;
+
+                    const headerBadge = document.getElementById('headerCartBadge');
+                    if (headerBadge) headerBadge.textContent = data.totalQty;
+
+                    // Khóa/mở nút Thanh toán nếu có sản phẩm số lượng 0
+                    const zeroAlert = document.getElementById('zeroAlertBox');
+                    const btnCheckout = document.getElementById('btnProceedCheckout');
+
+                    if (data.hasZeroQty || data.totalQty === 0) {
+                        zeroAlert.classList.remove('d-none');
+                        if (btnCheckout) btnCheckout.classList.add('disabled');
+                    } else {
+                        zeroAlert.classList.add('d-none');
+                        if (btnCheckout) btnCheckout.classList.remove('disabled');
+                    }
+                });
+        }
+    </script>
+}
