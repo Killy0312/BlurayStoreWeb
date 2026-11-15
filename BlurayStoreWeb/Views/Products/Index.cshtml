@@ -1,0 +1,292 @@
+﻿@model IEnumerable<BlurayStoreWeb.Models.Product>
+@{
+    ViewData["Title"] = "Danh mục Đĩa Blu-ray & Thiết bị Đầu phát";
+    var brands = ViewBag.Brands as List<BlurayStoreWeb.Models.Brand>;
+    var productList = Model.ToList();
+}
+
+<style>
+    .catalog-sidebar {
+        background-color: var(--bw-card);
+        border: 1px solid var(--bw-border);
+    }
+
+    .sidebar-section-title {
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 1px solid var(--bw-border);
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+    }
+
+    .catalog-card {
+        background-color: var(--bw-card);
+        border: 1px solid var(--bw-border);
+        transition: all 0.2s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+    }
+
+        .catalog-card:hover {
+            border-color: var(--bw-text);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+    .catalog-img-box {
+        background-color: var(--bw-surface);
+        height: 230px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        border-bottom: 1px solid var(--bw-border);
+        position: relative;
+    }
+
+    .catalog-cover {
+        width: 135px;
+        height: 195px;
+        object-fit: cover;
+        border: 1px solid #333;
+        box-shadow: -4px 6px 12px rgba(0,0,0,0.3);
+        transition: transform 0.3s ease;
+    }
+
+    .catalog-card:hover .catalog-cover {
+        transform: scale(1.04);
+    }
+</style>
+
+<div class="py-4">
+    <!-- Thanh điều hướng Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-decoration-none" style="color: var(--bw-text);">Trang chủ</a></li>
+            <li class="breadcrumb-item active fw-bold" aria-current="page">Tất cả sản phẩm (@productList.Count)</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI (3 CỘT): BỘ LỌC THÔNG SỐ CHUYÊN SÂU (FR-02) -->
+        <div class="col-lg-3">
+            <div class="catalog-sidebar p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-2">
+                    <span class="fw-black text-uppercase small"><i class="bi bi-sliders me-1"></i> Bộ lọc kỹ thuật</span>
+                    <a asp-action="Index" class="small text-decoration-none text-muted">Đặt lại</a>
+                </div>
+
+                <form method="get" asp-action="Index">
+                    <input type="hidden" name="sortOrder" value="@ViewBag.SortOrder" />
+
+                    <!-- Từ khóa -->
+                    <div class="mb-3">
+                        <div class="sidebar-section-title">Từ khóa / Đạo diễn</div>
+                        <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control form-control-sm rounded-0" placeholder="Oppenheimer, Nolan..." />
+                    </div>
+
+                    <!-- Loại sản phẩm -->
+                    <div class="mb-3">
+                        <div class="sidebar-section-title">Phân loại sản phẩm</div>
+                        <select name="productType" class="form-select form-select-sm rounded-0">
+                            <option value="">Tất cả sản phẩm</option>
+                            <option value="Disc" selected="@(ViewBag.CurrentType == "Disc")">Đĩa phim Blu-ray</option>
+                            <option value="Player" selected="@(ViewBag.CurrentType == "Player")">Thiết bị Đầu phát 4K</option>
+                        </select>
+                    </div>
+
+                    <!-- Độ phân giải -->
+                    <div class="mb-3">
+                        <div class="sidebar-section-title">Độ phân giải</div>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="resolution" value="" id="resAll" checked="@(string.IsNullOrEmpty(ViewBag.CurrentResolution))">
+                            <label class="form-check-label" for="resAll">Tất cả chuẩn hình ảnh</label>
+                        </div>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="resolution" value="4K UHD" id="res4k" checked="@(ViewBag.CurrentResolution == "4K UHD")">
+                            <label class="form-check-label fw-semibold" for="res4k">4K Ultra HD (2160p)</label>
+                        </div>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="resolution" value="1080p" id="res1080" checked="@(ViewBag.CurrentResolution == "1080p")">
+                            <label class="form-check-label" for="res1080">1080p Standard Blu-ray</label>
+                        </div>
+                    </div>
+
+                    <!-- Chuẩn âm thanh -->
+                    <div class="mb-3">
+                        <div class="sidebar-section-title">Chuẩn âm thanh vòm</div>
+                        <select name="audioFormat" class="form-select form-select-sm rounded-0">
+                            <option value="">Tất cả chuẩn âm thanh</option>
+                            <option value="Dolby Atmos" selected="@(ViewBag.CurrentAudio == "Dolby Atmos")">Dolby Atmos</option>
+                            <option value="DTS:X" selected="@(ViewBag.CurrentAudio == "DTS:X")">DTS:X</option>
+                            <option value="DTS-HD MA" selected="@(ViewBag.CurrentAudio == "DTS-HD MA")">DTS-HD Master Audio</option>
+                        </select>
+                    </div>
+
+                    <!-- Định dạng vỏ đĩa -->
+                    <div class="mb-3">
+                        <div class="sidebar-section-title">Phiên bản bao bì</div>
+                        <select name="packagingType" class="form-select form-select-sm rounded-0">
+                            <option value="">Tất cả phiên bản</option>
+                            <option value="Steelbook" selected="@(ViewBag.CurrentPackaging == "Steelbook")">Steelbook Giới hạn</option>
+                            <option value="Boxset" selected="@(ViewBag.CurrentPackaging == "Boxset")">Boxset Sưu tầm</option>
+                            <option value="Collector's Edition" selected="@(ViewBag.CurrentPackaging == "Collector's Edition")">Collector's Edition</option>
+                            <option value="Standard" selected="@(ViewBag.CurrentPackaging == "Standard")">Bản tiêu chuẩn</option>
+                        </select>
+                    </div>
+
+                    <!-- Thương hiệu -->
+                    <div class="mb-3">
+                        <div class="sidebar-section-title">Hãng phát hành / Thương hiệu</div>
+                        <select name="brandId" class="form-select form-select-sm rounded-0">
+                            <option value="">Tất cả thương hiệu</option>
+                            @if (brands != null)
+                            {
+                                foreach (var b in brands)
+                                {
+                                    <option value="@b.BrandId" selected="@(ViewBag.CurrentBrand == b.BrandId)">@b.BrandName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Trạng thái kho -->
+                    <div class="mb-3">
+                        <div class="sidebar-section-title">Tình trạng kho hàng</div>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="checkbox" name="onlyInStock" value="true" id="chkStock" checked="@(ViewBag.OnlyInStock == true)">
+                            <label class="form-check-label" for="chkStock">Chỉ hiện sản phẩm còn hàng</label>
+                        </div>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="checkbox" name="onlyPreOrder" value="true" id="chkPreOrder" checked="@(ViewBag.OnlyPreOrder == true)">
+                            <label class="form-check-label" for="chkPreOrder">Ấn phẩm Đặt trước (Pre-order)</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark btn-sm rounded-0 w-100 fw-bold py-2">
+                        <i class="bi bi-funnel-fill me-1"></i> ÁP DỤNG BỘ LỌC
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI (9 CỘT): THANH SẮP XẾP & LƯỚI SẢN PHẨM -->
+        <div class="col-lg-9">
+            <!-- Thanh công cụ trên cùng -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center p-3 mb-3 border" style="background-color: var(--bw-surface);">
+                <div class="small">
+                    Tìm thấy <strong>@productList.Count</strong> sản phẩm phù hợp
+                </div>
+
+                <form method="get" asp-action="Index" class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="search" value="@ViewBag.CurrentSearch" />
+                    <input type="hidden" name="productType" value="@ViewBag.CurrentType" />
+                    <input type="hidden" name="resolution" value="@ViewBag.CurrentResolution" />
+                    <input type="hidden" name="audioFormat" value="@ViewBag.CurrentAudio" />
+                    <input type="hidden" name="packagingType" value="@ViewBag.CurrentPackaging" />
+                    <input type="hidden" name="brandId" value="@ViewBag.CurrentBrand" />
+
+                    <label class="small text-muted text-nowrap">Sắp xếp theo:</label>
+                    <select name="sortOrder" class="form-select form-select-sm rounded-0" onchange="this.form.submit()">
+                        <option value="newest" selected="@(ViewBag.SortOrder == "newest")">Mới cập bến</option>
+                        <option value="price_asc" selected="@(ViewBag.SortOrder == "price_asc")">Giá: Thấp đến Cao</option>
+                        <option value="price_desc" selected="@(ViewBag.SortOrder == "price_desc")">Giá: Cao đến Thấp</option>
+                        <option value="name_asc" selected="@(ViewBag.SortOrder == "name_asc")">Tên sản phẩm (A - Z)</option>
+                    </select>
+                </form>
+            </div>
+
+            <!-- Lưới hiển thị sản phẩm -->
+            @if (!productList.Any())
+            {
+                <div class="p-5 text-center border" style="background-color: var(--bw-card);">
+                    <i class="bi bi-disc fs-1 text-muted"></i>
+                    <h5 class="fw-bold mt-2">Không có sản phẩm nào khớp với bộ lọc</h5>
+                    <p class="small text-muted">Thử bỏ bớt điều kiện lọc hoặc quay lại toàn bộ danh mục.</p>
+                    <a asp-action="Index" class="btn btn-dark btn-sm rounded-0 px-4">Xem tất cả sản phẩm</a>
+                </div>
+            }
+            else
+            {
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+                    @foreach (var item in productList)
+                    {
+                        bool isDisc = item.ProductType == "Disc" && item.DiscSpecification != null;
+                        bool isPlayer = item.ProductType == "Player" && item.PlayerSpecification != null;
+
+                        <div class="col">
+                            <div class="catalog-card">
+                                <!-- Nhãn trạng thái góc trái -->
+                                <div style="position: absolute; top: 10px; left: 10px; z-index: 3;" class="d-flex flex-column gap-1">
+                                    <span class="badge bg-dark text-white rounded-0">@item.Brand.BrandName</span>
+                                    @if (item.IsPreOrder)
+                                    {
+                                        <span class="badge bg-white text-dark border border-dark rounded-0 fw-bold">PRE-ORDER</span>
+                                    }
+                                    else if (item.StockQuantity > 0 && item.StockQuantity < item.MinStockAlert)
+                                    {
+                                        <span class="badge bg-danger rounded-0">Còn @item.StockQuantity bản</span>
+                                    }
+                                </div>
+
+                                <!-- Ảnh bìa (Bấm vào để mở trang Chi tiết sản phẩm) -->
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="catalog-img-box text-decoration-none">
+                                    <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80" : item.ImageUrl)"
+                                         alt="@item.ProductName" class="catalog-cover"
+                                         onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80';" />
+                                </a>
+
+                                <!-- Nội dung thông số -->
+                                <div class="p-3 d-flex flex-column flex-grow-1">
+                                    <small class="text-muted mb-1" style="font-size: 0.72rem;">SKU: @item.Sku</small>
+
+                                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"
+                                       class="text-decoration-none fw-bold mb-2 d-block" style="color: var(--bw-text); line-height: 1.35;">
+                                        @item.ProductName
+                                    </a>
+
+                                    @if (isDisc)
+                                    {
+                                        <div class="d-flex flex-wrap gap-1 mb-2">
+                                            <span class="badge bg-dark text-white rounded-0">@item.DiscSpecification!.Resolution</span>
+                                            <span class="badge border text-secondary rounded-0">@item.DiscSpecification.AudioFormat</span>
+                                            <span class="badge border text-secondary rounded-0">@item.DiscSpecification.PackagingType</span>
+                                        </div>
+                                        <div class="small text-muted mb-2" style="font-size: 0.75rem;">
+                                            Đạo diễn: <strong>@item.DiscSpecification.Director</strong>
+                                        </div>
+                                    }
+                                    else if (isPlayer)
+                                    {
+                                        <div class="d-flex flex-wrap gap-1 mb-2">
+                                            <span class="badge bg-dark text-white rounded-0">Đầu phát 4K UHD</span>
+                                            <span class="badge border text-secondary rounded-0">@item.PlayerSpecification!.SupportedAudioFormats</span>
+                                        </div>
+                                    }
+
+                                    <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                                        <span class="fw-black fs-5">@item.Price.ToString("N0") đ</span>
+                                        <div class="d-flex gap-1">
+                                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"
+                                               class="btn btn-outline-secondary btn-sm rounded-0" title="Chi tiết thông số">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a asp-controller="Cart" asp-action="Add" asp-route-productId="@item.ProductId"
+                                               class="btn btn-dark btn-sm rounded-0 fw-bold px-2 @(item.StockQuantity == 0 ? "disabled" : "")">
+                                                <i class="bi bi-cart-plus"></i> @(item.IsPreOrder ? "Đặt trước" : "Thêm")
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

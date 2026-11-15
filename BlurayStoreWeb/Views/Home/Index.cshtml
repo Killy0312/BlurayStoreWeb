@@ -3,84 +3,118 @@
     ViewData["Title"] = "Trang chủ";
     var brands = ViewBag.Brands as List<BlurayStoreWeb.Models.Brand>;
 
-    // Phân nhóm sản phẩm tự động để hiển thị thành nhiều hàng giống trang mẫu
     var allProducts = Model.ToList();
     var hotArrivals = allProducts.Take(8).ToList();
-    var dealOfTheDay = allProducts.Take(6).ToList();
-    var discs4K = allProducts.Where(p => p.ProductType == "Disc" && p.DiscSpecification?.Resolution == "4K UHD").ToList();
     var steelbooksAndBoxsets = allProducts.Where(p => p.ProductType == "Disc" && (p.DiscSpecification?.PackagingType == "Steelbook" || p.DiscSpecification?.PackagingType == "Boxset" || p.DiscSpecification?.PackagingType == "Collector's Edition")).ToList();
     var players = allProducts.Where(p => p.ProductType == "Player").ToList();
+
+    string fallbackCover = "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=600&q=80";
 }
 
 <style>
-    /* Khung Banner Hình ảnh (Có sẵn viền & hiệu ứng zoom nhẹ khi di chuột) */
-    .banner-slot {
+    .hero-frame {
         position: relative;
         overflow: hidden;
-        background-color: #111111;
-        border: 1px solid var(--bw-border);
+        background-color: #09090b;
+        border: 1px solid #27272a;
         display: block;
     }
 
-        .banner-slot img {
+        .hero-frame img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transition: transform 0.4s ease, filter 0.3s ease;
+            filter: contrast(1.08) brightness(0.75);
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
         }
 
-        .banner-slot:hover img {
-            transform: scale(1.03);
+        .hero-frame:hover img {
+            transform: scale(1.04);
+            filter: contrast(1.12) brightness(0.85);
         }
 
-    .banner-overlay {
+    .hero-main-overlay {
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.1) 100%);
+        background: linear-gradient(95deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.65) 55%, rgba(0,0,0,0.15) 100%);
+        padding: 2.5rem;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        padding: 2rem;
+        justify-content: space-between;
         color: #ffffff;
     }
 
-    .banner-overlay-compact {
+    .hero-sub-overlay {
         position: absolute;
         inset: 0;
-        background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.2) 70%);
+        background: linear-gradient(0deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.25) 75%);
+        padding: 1.35rem;
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
-        padding: 1.2rem;
         color: #ffffff;
     }
 
-    /* Thanh 5 cam kết dịch vụ giống mẫu */
-    .service-strip {
+    .hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+        border: 1px solid rgba(255,255,255,0.4);
+        padding: 4px 10px;
+        width: fit-content;
+        background: rgba(255,255,255,0.08);
+    }
+
+    .service-grid-bw {
         background-color: var(--bw-card);
         border: 1px solid var(--bw-border);
     }
 
-    /* Tiêu đề từng khu vực giống mẫu (Có gạch chân đen/trắng và nút View All) */
-    .section-header-bw {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 2px solid var(--bw-text);
-        padding-bottom: 8px;
-        margin-bottom: 20px;
+    .service-cell {
+        border-right: 1px solid var(--bw-border);
+        transition: background-color 0.2s ease;
     }
 
-    .section-title-bw {
-        font-size: 1.15rem;
+        .service-cell:last-child {
+            border-right: none;
+        }
+
+        .service-cell:hover {
+            background-color: var(--bw-surface);
+        }
+
+    .editorial-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid var(--bw-text);
+        padding-bottom: 10px;
+        margin-bottom: 22px;
+    }
+
+    .editorial-index {
+        font-size: 0.75rem;
         font-weight: 800;
+        letter-spacing: 2px;
+        color: var(--bw-muted);
+        display: block;
+        margin-bottom: 2px;
+    }
+
+    .editorial-title {
+        font-size: 1.3rem;
+        font-weight: 900;
         text-transform: uppercase;
         letter-spacing: 0.5px;
         margin: 0;
+        line-height: 1.1;
     }
 
-    /* Thẻ Hot New Arrivals dạng ngang nhỏ gọn (Giống phần đầu ảnh mẫu) */
-    .mini-arrival-card {
+    .arrival-tile {
         background-color: var(--bw-card);
         border: 1px solid var(--bw-border);
         padding: 10px;
@@ -88,22 +122,22 @@
         height: 100%;
     }
 
-        .mini-arrival-card:hover {
+        .arrival-tile:hover {
             border-color: var(--bw-text);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(0,0,0,0.08);
         }
 
-    .mini-thumb {
-        width: 72px;
-        height: 96px;
+    .arrival-poster {
+        width: 68px;
+        height: 94px;
         object-fit: cover;
-        background: #111;
-        border: 1px solid #333;
+        border: 1px solid #27272a;
+        background: #09090b;
         flex-shrink: 0;
     }
 
-    /* Thẻ sản phẩm chính (Bìa đĩa đôi / Khung ảnh lớn giống mẫu) */
-    .bw-product-card {
+    .cinema-card {
         background-color: var(--bw-card);
         border: 1px solid var(--bw-border);
         transition: all 0.25s ease;
@@ -113,310 +147,394 @@
         position: relative;
     }
 
-        .bw-product-card:hover {
+        .cinema-card:hover {
             border-color: var(--bw-text);
-            transform: translateY(-4px);
-            box-shadow: 0 12px 24px rgba(0,0,0,0.12);
+            transform: translateY(-5px);
+            box-shadow: 0 16px 32px rgba(0,0,0,0.14);
         }
 
-    /* Khung trưng bày Hộp đĩa (Mặt trước + Mặt đĩa/Mặt sau giống mẫu) */
-    .disc-showcase-box {
-        background-color: var(--bw-surface);
-        padding: 16px 12px;
-        height: 230px;
+    .case-stage {
+        background: radial-gradient(circle at center, var(--bw-surface) 0%, var(--bw-bg) 100%);
+        height: 245px;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
         position: relative;
         border-bottom: 1px solid var(--bw-border);
+        overflow: hidden;
+        padding: 16px;
     }
 
-    .cover-front {
-        width: 125px;
-        height: 185px;
-        object-fit: cover;
-        border-radius: 3px;
-        box-shadow: -4px 6px 12px rgba(0,0,0,0.35);
-        border: 1px solid #333;
-        background: #000;
+    .optical-disc-peek {
+        width: 145px;
+        height: 145px;
+        border-radius: 50%;
+        background: conic-gradient(from 45deg, #18181b, #52525b, #e4e4e7, #3f3f46, #18181b, #71717a, #18181b);
+        border: 3px solid #09090b;
+        position: absolute;
+        right: 36px;
+        z-index: 1;
+        transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 4px 6px 14px rgba(0,0,0,0.35);
     }
-    /* Tấm bìa phụ kế bên tạo hiệu ứng hộp đôi như ảnh mẫu */
-    .cover-side-spec {
-        width: 75px;
-        height: 175px;
-        background: #111111;
-        color: #ffffff;
-        border-radius: 2px;
-        padding: 8px 6px;
+
+        .optical-disc-peek::after {
+            content: "";
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--bw-surface);
+            border: 4px solid #27272a;
+        }
+
+    .cinema-card:hover .optical-disc-peek {
+        transform: translateX(24px) rotate(35deg);
+    }
+
+    .slipcase-box {
+        width: 142px;
+        height: 204px;
+        background: #09090b;
+        border: 1px solid #27272a;
+        box-shadow: -6px 10px 18px rgba(0,0,0,0.45);
+        z-index: 2;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        font-size: 0.62rem;
-        border: 1px solid #333;
-        box-shadow: 4px 6px 12px rgba(0,0,0,0.25);
+        overflow: hidden;
+        position: relative;
+        transition: transform 0.35s ease;
     }
 
-    /* Tem giảm giá / Nhãn góc đen trắng */
-    .discount-tag {
-        position: absolute;
-        top: 10px;
-        right: 10px;
+    .cinema-card:hover .slipcase-box {
+        transform: translateX(-10px);
+    }
+
+    .slipcase-header-4k {
         background: #000000;
+        color: #ffffff;
+        font-size: 0.58rem;
+        font-weight: 900;
+        letter-spacing: 1.6px;
+        text-align: center;
+        padding: 3px 0;
+        border-bottom: 1px solid #52525b;
+    }
+
+    .slipcase-header-hd {
+        background: #27272a;
+        color: #f4f4f5;
+        font-size: 0.58rem;
+        font-weight: 800;
+        letter-spacing: 1.4px;
+        text-align: center;
+        padding: 3px 0;
+    }
+
+    .slipcase-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .badge-sale-bw {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: #09090b;
         color: #ffffff;
         font-size: 0.7rem;
         font-weight: 800;
-        padding: 2px 8px;
-        z-index: 3;
-        border: 1px solid #fff;
+        padding: 3px 8px;
+        z-index: 4;
+        border: 1px solid #ffffff;
     }
 
-    .preorder-tag {
+    .badge-status-bw {
         position: absolute;
-        top: 10px;
-        left: 10px;
-        background: #ffffff;
-        color: #000000;
+        top: 12px;
+        left: 12px;
         font-size: 0.68rem;
         font-weight: 800;
-        padding: 2px 8px;
-        z-index: 3;
-        border: 1px solid #000;
+        padding: 3px 8px;
+        z-index: 4;
+    }
+
+    .visual-cat-card {
+        height: 175px;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--bw-border);
+        background: #09090b;
+        display: block;
+        text-decoration: none;
+    }
+
+        .visual-cat-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(35%) brightness(0.7);
+            transition: all 0.45s ease;
+        }
+
+        .visual-cat-card:hover img {
+            filter: grayscale(0%) brightness(0.88);
+            transform: scale(1.06);
+        }
+
+    .visual-cat-caption {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.15) 70%);
+        padding: 1.1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        color: #ffffff;
     }
 </style>
 
 <div class="py-3">
 
-    <!-- KHU VỰC 1: HERO BANNER 3 KHUNG ẢNH (1 LỚN TRÁI + 2 NHỎ PHẢI GIỐNG MẪU)   -->
+    <!-- KHU VỰC 1: HERO BANNER 3 KHUNG HÌNH ẢNH CINEMA -->
     <div class="row g-3 mb-4">
-        <!-- BANNER LỚN BÊN TRÁI (8 CỘT) -->
         <div class="col-lg-8">
-            <div class="banner-slot" style="height: 360px;">
-                <!-- DÁN LINK ẢNH BANNER CHÍNH CỦA BẠN VÀO src="..." -->
-                <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80" alt="Main 4K Banner" />
-                <div class="banner-overlay">
-                    <span class="badge bg-white text-dark fw-bold mb-2" style="width: fit-content;">4K ULTRA HD COLLECTION</span>
-                    <h2 class="display-6 fw-black text-uppercase mb-2">TUYỆT TÁC ĐIỆN ẢNH<br />CHUẨN PHÒNG CHIẾU TẠI GIA</h2>
-                    <p class="small text-light opacity-75 mb-3" style="max-width: 460px;">
-                        Sở hữu trọn bộ ấn phẩm 4K UHD Steelbook giới hạn với dải tương phản Dolby Vision và âm thanh vòm không nén Dolby Atmos.
-                    </p>
+            <div class="hero-frame" style="height: 390px;">
+                <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=85"
+                     alt="Main 4K Banner" onerror="this.src='@fallbackCover';" />
+                <div class="hero-main-overlay">
                     <div>
-                        <a href="#catalog-section" class="btn btn-light fw-bold text-dark px-4 py-2 rounded-0">
-                            MUA NGAY <i class="bi bi-arrow-right ms-1"></i>
+                        <span class="hero-kicker mb-3">
+                            <i class="bi bi-film"></i> PHYSICAL MEDIA ARCHIVE // 2026
+                        </span>
+                        <h1 class="display-5 fw-black text-uppercase mb-2" style="letter-spacing: -0.5px; line-height: 1.1;">
+                            ĐIỆN ẢNH NGUYÊN BẢN<br />CHUẨN 4K ULTRA HD
+                        </h1>
+                        <p class="small text-light opacity-75 mb-0" style="max-width: 480px; line-height: 1.6;">
+                            Bộ sưu tập đĩa phim 2160p HDR10+ / Dolby Vision, ấn phẩm vỏ thiếc Steelbook giới hạn và thiết bị đầu phát tham chiếu chuẩn rạp chiếu tại gia.
+                        </p>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a asp-controller="Products" asp-action="Index" class="btn btn-light fw-extrabold text-dark px-4 py-2 rounded-0">
+                            KHÁM PHÁ DANH MỤC <i class="bi bi-arrow-up-right ms-1"></i>
+                        </a>
+                        <a asp-controller="Products" asp-action="Index" asp-route-packagingType="Steelbook" class="btn btn-outline-light fw-bold px-4 py-2 rounded-0">
+                            BỘ SƯU TẬP STEELBOOK
                         </a>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 2 BANNER PHỤ XẾP CHỒNG BÊN PHẢI (4 CỘT) -->
         <div class="col-lg-4 d-flex flex-column gap-3">
-            <!-- BANNER PHỤ 1 (TRÊN) -->
-            <div class="banner-slot" style="height: 172px;">
-                <!-- DÁN LINK ẢNH BANNER PHỤ 1 VÀO src="..." -->
-                <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=600&q=80" alt="Steelbook Banner" />
-                <div class="banner-overlay-compact">
-                    <span class="badge bg-white text-dark fw-bold mb-1" style="width: fit-content; font-size: 0.65rem;">LIMITED EDITION</span>
-                    <h5 class="fw-bold mb-0 text-uppercase">ẤN PHẨM VỎ THIẾC STEELBOOK</h5>
-                    <small class="text-light opacity-75">Số lượng giới hạn - Đặt trước ngay</small>
+            <a asp-controller="Products" asp-action="Index" asp-route-packagingType="Steelbook" class="hero-frame text-decoration-none" style="height: 187px;">
+                <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80"
+                     alt="Steelbook Banner" onerror="this.src='@fallbackCover';" />
+                <div class="hero-sub-overlay">
+                    <span class="badge bg-white text-dark fw-extrabold rounded-0 mb-1" style="width: fit-content; font-size: 0.65rem;">LIMITED STEELBOOK</span>
+                    <h5 class="fw-black mb-0 text-uppercase">ẤN PHẨM VỎ THIẾC GIỚI HẠN</h5>
+                    <small class="text-light opacity-75">Số lượng phát hành có hạn - Đặt trước ngay</small>
                 </div>
-            </div>
+            </a>
 
-            <!-- BANNER PHỤ 2 (DƯỚI) -->
-            <div class="banner-slot" style="height: 172px;">
-                <!-- DÁN LINK ẢNH BANNER PHỤ 2 VÀO src="..." -->
-                <img src="https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=600&q=80" alt="4K Player Banner" />
-                <div class="banner-overlay-compact">
-                    <span class="badge bg-white text-dark fw-bold mb-1" style="width: fit-content; font-size: 0.65rem;">REFERENCE HARDWARE</span>
-                    <h5 class="fw-bold mb-0 text-uppercase">ĐẦU PHÁT 4K PANASONIC & SONY</h5>
-                    <small class="text-light opacity-75">Giải mã HDR10+ / Dolby Vision</small>
+            <a asp-controller="Products" asp-action="Index" asp-route-productType="Player" class="hero-frame text-decoration-none" style="height: 187px;">
+                <img src="https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=800&q=80"
+                     alt="4K Player Banner" onerror="this.src='@fallbackCover';" />
+                <div class="hero-sub-overlay">
+                    <span class="badge bg-white text-dark fw-extrabold rounded-0 mb-1" style="width: fit-content; font-size: 0.65rem;">REFERENCE HARDWARE</span>
+                    <h5 class="fw-black mb-0 text-uppercase">ĐẦU PHÁT 4K PANASONIC & SONY</h5>
+                    <small class="text-light opacity-75">Giải mã Dolby Vision & Âm thanh Hi-Res</small>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 
-    <!-- KHU VỰC 2: THANH 5 BIỂU TƯỢNG DỊCH VỤ (GIỐNG MẪU)                         -->
-    <div class="service-strip p-3 mb-4">
-        <div class="row row-cols-2 row-cols-md-5 g-3 text-center">
-            <div class="col border-end">
-                <i class="bi bi-truck fs-4 d-block mb-1"></i>
-                <div class="fw-bold small">GIAO HÀNG TOÀN QUỐC</div>
-                <small class="text-muted" style="font-size: 0.72rem;">Đóng gói chống sốc 3 lớp</small>
+    <!-- KHU VỰC 2: THANH 5 TIÊU CHUẨN DỊCH VỤ -->
+    <div class="service-grid-bw mb-4">
+        <div class="row row-cols-2 row-cols-md-5 g-0 text-center">
+            <div class="col p-3 service-cell">
+                <i class="bi bi-box-seam fs-4 d-block mb-1"></i>
+                <div class="fw-extrabold small">ĐÓNG GÓI CHỐNG SỐC</div>
+                <small class="text-muted" style="font-size: 0.72rem;">Bảo vệ tuyệt đối vỏ Steelbook</small>
             </div>
-            <div class="col border-end">
+            <div class="col p-3 service-cell">
                 <i class="bi bi-disc fs-4 d-block mb-1"></i>
-                <div class="fw-bold small">ĐĨA GỐC CHÍNH HÃNG</div>
-                <small class="text-muted" style="font-size: 0.72rem;">Nhập khẩu US / UK / JP</small>
+                <div class="fw-extrabold small">ĐĨA GỐC CHÍNH HÃNG</div>
+                <small class="text-muted" style="font-size: 0.72rem;">Nhập khẩu trực tiếp US / UK / JP</small>
             </div>
-            <div class="col border-end">
-                <i class="bi bi-shield-lock fs-4 d-block mb-1"></i>
-                <div class="fw-bold small">THANH TOÁN AN TOÀN</div>
-                <small class="text-muted" style="font-size: 0.72rem;">COD, VNPAY, MoMo, VietQR</small>
+            <div class="col p-3 service-cell">
+                <i class="bi bi-shield-check fs-4 d-block mb-1"></i>
+                <div class="fw-extrabold small">GIAO DỊCH AN TOÀN</div>
+                <small class="text-muted" style="font-size: 0.72rem;">COD, VNPAY, MoMo & VietQR</small>
             </div>
-            <div class="col border-end">
+            <div class="col p-3 service-cell">
                 <i class="bi bi-cpu fs-4 d-block mb-1"></i>
-                <div class="fw-bold small">TƯ VẤN TƯƠNG THÍCH</div>
+                <div class="fw-extrabold small">TƯ VẤN TƯƠNG THÍCH</div>
                 <small class="text-muted" style="font-size: 0.72rem;">Kiểm tra đầu phát 4K UHD</small>
             </div>
-            <div class="col">
+            <div class="col p-3 service-cell">
                 <i class="bi bi-gem fs-4 d-block mb-1"></i>
-                <div class="fw-bold small">THÀNH VIÊN VIP</div>
-                <small class="text-muted" style="font-size: 0.72rem;">Hoàn 1% điểm thưởng mọi đơn</small>
+                <div class="fw-extrabold small">ĐẶC QUYỀN VIP 1%</div>
+                <small class="text-muted" style="font-size: 0.72rem;">Hoàn điểm thưởng mọi đơn hàng</small>
             </div>
         </div>
     </div>
 
-    <!-- KHU VỰC 3: BỘ LỌC THÔNG SỐ KỸ THUẬT (ĐÃ BỎ PHÂN VÙNG ĐẦU ĐĨA)             -->
-    <div id="catalog-section" class="card rounded-0 border mb-4" style="background-color: var(--bw-surface);">
-        <div class="card-body p-3">
-            <form method="get" asp-action="Index" class="row g-2 align-items-end">
-                <div class="col-lg-3 col-md-6">
-                    <label class="form-label small fw-bold mb-1">TỪ KHÓA TÌM KIẾM</label>
-                    <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control form-control-sm rounded-0" placeholder="Tên phim, đạo diễn, SKU..." />
-                </div>
-                <div class="col-lg-2 col-md-3">
-                    <label class="form-label small fw-bold mb-1">PHÂN LOẠI</label>
-                    <select name="productType" class="form-select form-select-sm rounded-0">
-                        <option value="">-- Tất cả --</option>
-                        <option value="Disc" selected="@(ViewBag.CurrentType == "Disc")">Đĩa phim Blu-ray</option>
-                        <option value="Player" selected="@(ViewBag.CurrentType == "Player")">Thiết bị Đầu phát</option>
-                    </select>
-                </div>
-                <div class="col-lg-2 col-md-3">
-                    <label class="form-label small fw-bold mb-1">ĐỘ PHÂN GIẢI</label>
-                    <select name="resolution" class="form-select form-select-sm rounded-0">
-                        <option value="">-- Tất cả --</option>
-                        <option value="4K UHD" selected="@(ViewBag.CurrentResolution == "4K UHD")">4K UHD (2160p)</option>
-                        <option value="1080p" selected="@(ViewBag.CurrentResolution == "1080p")">1080p Blu-ray</option>
-                    </select>
-                </div>
-                <div class="col-lg-2 col-md-4">
-                    <label class="form-label small fw-bold mb-1">CHUẨN ÂM THANH</label>
-                    <select name="audioFormat" class="form-select form-select-sm rounded-0">
-                        <option value="">-- Tất cả --</option>
-                        <option value="Dolby Atmos" selected="@(ViewBag.CurrentAudio == "Dolby Atmos")">Dolby Atmos</option>
-                        <option value="DTS:X" selected="@(ViewBag.CurrentAudio == "DTS:X")">DTS:X</option>
-                        <option value="DTS-HD MA" selected="@(ViewBag.CurrentAudio == "DTS-HD MA")">DTS-HD MA</option>
-                    </select>
-                </div>
-                <div class="col-lg-1 col-md-4">
-                    <label class="form-label small fw-bold mb-1">VỎ ĐĨA</label>
-                    <select name="packagingType" class="form-select form-select-sm rounded-0">
-                        <option value="">Tất cả</option>
-                        <option value="Steelbook" selected="@(ViewBag.CurrentPackaging == "Steelbook")">Steelbook</option>
-                        <option value="Boxset" selected="@(ViewBag.CurrentPackaging == "Boxset")">Boxset</option>
-                        <option value="Standard" selected="@(ViewBag.CurrentPackaging == "Standard")">Standard</option>
-                    </select>
-                </div>
-                <div class="col-lg-2 col-md-4 d-flex gap-1">
-                    <button type="submit" class="btn btn-dark btn-sm rounded-0 w-100 fw-bold">LỌC</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-0">XÓA</a>
-                </div>
-            </form>
-        </div>
+    <!-- KHU VỰC 3: THANH LỌC NHANH THÔNG SỐ KỸ THUẬT -->
+    <div class="border p-3 mb-5" style="background-color: var(--bw-surface);">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label small fw-extrabold mb-1">TỪ KHÓA / ĐẠO DIỄN / SKU</label>
+                <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control form-control-sm rounded-0" placeholder="Oppenheimer, Nolan, UB820..." />
+            </div>
+            <div class="col-lg-2 col-md-3">
+                <label class="form-label small fw-extrabold mb-1">PHÂN LOẠI</label>
+                <select name="productType" class="form-select form-select-sm rounded-0">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Disc" selected="@(ViewBag.CurrentType == "Disc")">Đĩa phim Blu-ray</option>
+                    <option value="Player" selected="@(ViewBag.CurrentType == "Player")">Thiết bị Đầu phát</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-3">
+                <label class="form-label small fw-extrabold mb-1">ĐỘ PHÂN GIẢI</label>
+                <select name="resolution" class="form-select form-select-sm rounded-0">
+                    <option value="">-- Tất cả --</option>
+                    <option value="4K UHD" selected="@(ViewBag.CurrentResolution == "4K UHD")">4K UHD (2160p)</option>
+                    <option value="1080p" selected="@(ViewBag.CurrentResolution == "1080p")">1080p Blu-ray</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label small fw-extrabold mb-1">CHUẨN ÂM THANH</label>
+                <select name="audioFormat" class="form-select form-select-sm rounded-0">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Dolby Atmos" selected="@(ViewBag.CurrentAudio == "Dolby Atmos")">Dolby Atmos</option>
+                    <option value="DTS:X" selected="@(ViewBag.CurrentAudio == "DTS:X")">DTS:X</option>
+                    <option value="DTS-HD MA" selected="@(ViewBag.CurrentAudio == "DTS-HD MA")">DTS-HD MA</option>
+                </select>
+            </div>
+            <div class="col-lg-1 col-md-4">
+                <label class="form-label small fw-extrabold mb-1">VỎ ĐĨA</label>
+                <select name="packagingType" class="form-select form-select-sm rounded-0">
+                    <option value="">Tất cả</option>
+                    <option value="Steelbook" selected="@(ViewBag.CurrentPackaging == "Steelbook")">Steelbook</option>
+                    <option value="Boxset" selected="@(ViewBag.CurrentPackaging == "Boxset")">Boxset</option>
+                    <option value="Standard" selected="@(ViewBag.CurrentPackaging == "Standard")">Standard</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4 d-flex gap-1">
+                <button type="submit" class="btn btn-dark btn-sm rounded-0 w-100 fw-extrabold">LỌC NHANH</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-0 fw-semibold">XÓA</a>
+            </div>
+        </form>
     </div>
 
-    <!-- KHU VỰC 4: HOT NEW ARRIVALS (LƯỚI MINI NGANG 4 CỘT GIỐNG TRANG MẪU)       -->
+    <!-- KHU VỰC 4: 01 // HOT NEW ARRIVALS -->
     <div class="mb-5">
-        <div class="section-header-bw">
-            <h3 class="section-title-bw"><i class="bi bi-fire me-2"></i>HOT NEW ARRIVALS (MỚI CẬP BẾN)</h3>
-            <a asp-action="Index" class="small text-decoration-none fw-bold" style="color: var(--bw-text);">Xem tất cả &raquo;</a>
+        <div class="editorial-header">
+            <div>
+                <span class="editorial-index">01 // JUST ARRIVED</span>
+                <h3 class="editorial-title">HOT NEW ARRIVALS (MỚI CẬP BẾN)</h3>
+            </div>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
+                Xem tất cả <i class="bi bi-arrow-right ms-1"></i>
+            </a>
         </div>
 
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3">
             @foreach (var item in hotArrivals)
             {
                 <div class="col">
-                    <div class="mini-arrival-card d-flex gap-3 align-items-center">
-                        <!-- Ảnh bìa nhỏ bên trái -->
-                        <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=300&q=80" : item.ImageUrl)"
-                             alt="@item.ProductName" class="mini-thumb"
-                             onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=300&q=80';" />
-                        <div class="overflow-hidden">
-                            <span class="badge bg-dark text-white rounded-0 mb-1" style="font-size: 0.62rem;">@item.Brand.BrandName</span>
-                            <h6 class="fw-bold text-truncate mb-1" style="font-size: 0.84rem;" title="@item.ProductName">@item.ProductName</h6>
-                            <div class="text-warning mb-1" style="font-size: 0.7rem;">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="text-decoration-none" style="color: var(--bw-text);">
+                        <div class="arrival-tile d-flex gap-3 align-items-center">
+                            <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? fallbackCover : item.ImageUrl)"
+                                 alt="@item.ProductName" class="arrival-poster"
+                                 onerror="this.onerror=null; this.src='@fallbackCover';" />
+                            <div class="overflow-hidden">
+                                <span class="badge bg-dark text-white rounded-0 mb-1" style="font-size: 0.62rem;">@item.Brand.BrandName</span>
+                                <h6 class="fw-bold text-truncate mb-1" style="font-size: 0.85rem;" title="@item.ProductName">@item.ProductName</h6>
+                                <div class="text-warning mb-1" style="font-size: 0.68rem;">
+                                    <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                                </div>
+                                <div class="fw-black" style="font-size: 0.92rem;">@item.Price.ToString("N0") đ</div>
                             </div>
-                            <div class="fw-bolder" style="font-size: 0.9rem;">@item.Price.ToString("N0") đ</div>
                         </div>
-                    </div>
+                    </a>
                 </div>
             }
         </div>
     </div>
 
-    <!-- KHU VỰC 5: DEAL OF THE DAY (HÀNG SẢN PHẨM + 4 BANNER HÌNH ẢNH GIỮA TRANG) -->
+    <!-- KHU VỰC 5: 02 // DEAL OF THE DAY -->
     <div class="mb-5">
-        <div class="section-header-bw">
-            <div class="d-flex align-items-center gap-3">
-                <h3 class="section-title-bw">DEAL OF THE DAY (ƯU ĐÃI TRONG NGÀY)</h3>
-                <span class="badge bg-dark text-white rounded-0 px-2 py-1">NHẬP MÃ: BLURAY4K GIẢM 200.000Đ</span>
+        <div class="editorial-header">
+            <div>
+                <span class="editorial-index">02 // FEATURED CATALOG</span>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <h3 class="editorial-title">DEAL OF THE DAY (ƯU ĐÃI TRONG NGÀY)</h3>
+                    <span class="badge bg-dark text-white rounded-0 px-2 py-1 fw-bold">CODE: BLURAY4K (-200.000Đ)</span>
+                </div>
             </div>
-            <span class="small fw-semibold">Tổng cộng: @allProducts.Count sản phẩm</span>
+            <span class="small fw-bold text-muted">Hiển thị @allProducts.Count sản phẩm</span>
         </div>
 
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 mb-4">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 mb-5">
             @foreach (var item in allProducts)
             {
                 bool isDisc = item.ProductType == "Disc" && item.DiscSpecification != null;
                 bool isPlayer = item.ProductType == "Player" && item.PlayerSpecification != null;
-                decimal oldPrice = item.Price * 1.15m; // Giá gốc gạch ngang tạo hiệu ứng sale giống mẫu
+                decimal oldPrice = item.Price * 1.15m;
 
                 <div class="col">
-                    <div class="bw-product-card">
+                    <div class="cinema-card">
                         @if (item.IsPreOrder)
                         {
-                            <span class="preorder-tag">PRE-ORDER</span>
+                            <span class="badge-status-bw bg-white text-dark border border-dark">PRE-ORDER</span>
                         }
                         else if (item.StockQuantity > 0 && item.StockQuantity < item.MinStockAlert)
                         {
-                            <span class="preorder-tag bg-danger text-white border-0">CÒN @item.StockQuantity BẢN</span>
+                            <span class="badge-status-bw bg-danger text-white">CÒN @item.StockQuantity BẢN</span>
                         }
-                        <span class="discount-tag">-15%</span>
+                        <span class="badge-sale-bw">-15%</span>
 
-                        <!-- Khung trưng bày Hộp Đĩa Đôi (Bìa ảnh + Thẻ thông số bên cạnh giống ảnh mẫu) -->
-                        <div class="disc-showcase-box">
-                            <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80" : item.ImageUrl)"
-                                 alt="@item.ProductName" class="cover-front"
-                                 onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80';" />
-
-                            <!-- Mặt sau / Cạnh hộp hiển thị thông số (Đã bỏ hoàn toàn Mã vùng) -->
-                            <div class="cover-side-spec">
-                                <div>
-                                    <div class="fw-bold border-bottom border-secondary pb-1 mb-1 text-warning">
-                                        @(isDisc ? item.DiscSpecification!.Resolution : "4K PLAYER")
-                                    </div>
-                                    @if (isDisc)
-                                    {
-                                        <div class="mb-1">@(item.DiscSpecification!.Hdrformat ?? "HDR10")</div>
-                                        <div class="mb-1 text-info">@item.DiscSpecification.AudioFormat</div>
-                                        <div class="text-secondary">@item.DiscSpecification.PackagingType</div>
-                                    }
-                                    else if (isPlayer)
-                                    {
-                                        <div class="mb-1">4K UHD Upscale</div>
-                                        <div class="text-info">Dolby Atmos</div>
-                                    }
-                                </div>
-                                <div class="text-center border-top border-secondary pt-1" style="font-size: 0.55rem;">
-                                    <i class="bi bi-disc"></i> @item.Brand.BrandName
-                                </div>
+                        <!-- Hộp đĩa + Đĩa quang trượt ra khi di chuột -->
+                        <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="case-stage text-decoration-none">
+                            @if (isDisc)
+                            {
+                                <div class="optical-disc-peek"></div>
+                            }
+                            <div class="slipcase-box">
+                                @if (isDisc && item.DiscSpecification!.Resolution == "4K UHD")
+                                {
+                                    <div class="slipcase-header-4k">4K ULTRA HD</div>
+                                }
+                                else if (isDisc)
+                                {
+                                    <div class="slipcase-header-hd">BLU-RAY DISC</div>
+                                }
+                                else
+                                {
+                                    <div class="slipcase-header-4k">4K PLAYER</div>
+                                }
+                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? fallbackCover : item.ImageUrl)"
+                                     alt="@item.ProductName" class="slipcase-img"
+                                     onerror="this.onerror=null; this.src='@fallbackCover';" />
                             </div>
-                        </div>
+                        </a>
 
-                        <!-- Thông tin chi tiết bên dưới thẻ -->
                         <div class="p-3 d-flex flex-column flex-grow-1">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <small class="text-muted fw-semibold" style="font-size: 0.72rem;">SKU: @item.Sku</small>
-                                <div class="text-warning" style="font-size: 0.72rem;">
-                                    <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                                </div>
+                                <span class="fw-bold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">@item.Brand.BrandName</span>
+                                <small class="text-muted" style="font-size: 0.7rem;">@item.Sku</small>
                             </div>
 
-                            <h6 class="fw-bold mb-2" style="line-height: 1.35; min-height: 2.7rem;">
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"
+                               class="text-decoration-none fw-bold mb-2 d-block" style="color: var(--bw-text); line-height: 1.35; min-height: 2.7rem;">
                                 @item.ProductName
-                            </h6>
+                            </a>
 
                             @if (isDisc)
                             {
@@ -425,7 +543,7 @@
                                     <span class="badge border text-secondary rounded-0">@item.DiscSpecification.AudioFormat</span>
                                     <span class="badge border text-secondary rounded-0">@item.DiscSpecification.PackagingType</span>
                                 </div>
-                                <p class="small text-muted mb-2" style="font-size: 0.76rem;">
+                                <p class="small text-muted mb-2" style="font-size: 0.75rem;">
                                     <strong>Đạo diễn:</strong> @item.DiscSpecification.Director<br />
                                     <strong>Phụ đề:</strong> @item.DiscSpecification.Subtitles
                                 </p>
@@ -436,23 +554,23 @@
                                     <span class="badge bg-dark text-white rounded-0">Đầu phát 4K UHD</span>
                                     <span class="badge border text-secondary rounded-0">@item.PlayerSpecification!.SupportedAudioFormats</span>
                                 </div>
-                                <p class="small text-muted mb-2" style="font-size: 0.76rem;">
+                                <p class="small text-muted mb-2" style="font-size: 0.75rem;">
                                     <strong>Kết nối:</strong> @item.PlayerSpecification.ConnectionPorts
                                 </p>
                             }
 
                             <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
                                 <div>
-                                    <span class="text-muted text-decoration-line-through d-block" style="font-size: 0.75rem;">
+                                    <span class="text-muted text-decoration-line-through d-block" style="font-size: 0.74rem;">
                                         @oldPrice.ToString("N0") đ
                                     </span>
                                     <span class="fw-black fs-5">@item.Price.ToString("N0") đ</span>
                                 </div>
                                 <div class="d-flex gap-1">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-0"
-                                            data-bs-toggle="modal" data-bs-target="#detailModal-@item.ProductId" title="Xem chi tiết">
+                                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"
+                                       class="btn btn-outline-secondary btn-sm rounded-0" title="Xem chi tiết thông số">
                                         <i class="bi bi-eye"></i>
-                                    </button>
+                                    </a>
                                     <a asp-controller="Cart" asp-action="Add" asp-route-productId="@item.ProductId"
                                        class="btn btn-dark btn-sm rounded-0 fw-bold px-3 @(item.StockQuantity == 0 ? "disabled" : "")">
                                         <i class="bi bi-cart-plus me-1"></i> @(item.IsPreOrder ? "Đặt trước" : "Mua")
@@ -462,125 +580,90 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- MODAL XEM CHI TIẾT SẢN PHẨM (ĐÃ BỎ CẢNH BÁO MÃ VÙNG, CHỈ GIỮ TƯƠNG THÍCH 4K) -->
-                <div class="modal fade" id="detailModal-@item.ProductId" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-lg modal-dialog-centered">
-                        <div class="modal-content rounded-0">
-                            <div class="modal-header bg-dark text-white rounded-0">
-                                <h6 class="modal-title fw-bold text-uppercase">@item.ProductName</h6>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body p-4">
-                                <div class="row g-4">
-                                    <div class="col-md-4 text-center">
-                                        <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80" : item.ImageUrl)"
-                                             class="img-fluid border shadow-sm" style="max-height: 280px;" alt="@item.ProductName" />
-                                    </div>
-                                    <div class="col-md-8">
-                                        <p class="small text-muted">@item.Description</p>
-                                        <table class="table table-sm table-bordered small">
-                                            <tbody>
-                                                <tr><th class="w-35">Mã SKU</th><td><code>@item.Sku</code></td></tr>
-                                                <tr><th>Hãng sản xuất</th><td>@item.Brand.BrandName</td></tr>
-                                                @if (isDisc)
-                                                {
-                                                    <tr><th>Độ phân giải & HDR</th><td>@item.DiscSpecification!.Resolution (@(item.DiscSpecification.Hdrformat ?? "HDR10"))</td></tr>
-                                                    <tr><th>Chuẩn âm thanh</th><td>@item.DiscSpecification.AudioFormat</td></tr>
-                                                    <tr><th>Phiên bản vỏ</th><td>@item.DiscSpecification.PackagingType</td></tr>
-                                                    <tr><th>Diễn viên</th><td>@item.DiscSpecification.CastMembers</td></tr>
-                                                }
-                                                else if (isPlayer)
-                                                {
-                                                    <tr><th>Chuẩn giải mã</th><td>@(item.PlayerSpecification!.Supports4Kuhd ? "4K Ultra HD (2160p)" : "1080p")</td></tr>
-                                                    <tr><th>Âm thanh hỗ trợ</th><td>@item.PlayerSpecification.SupportedAudioFormats</td></tr>
-                                                    <tr><th>Cổng kết nối</th><td>@item.PlayerSpecification.ConnectionPorts</td></tr>
-                                                }
-                                            </tbody>
-                                        </table>
-
-                                        @if (isDisc && item.DiscSpecification!.Resolution == "4K UHD")
-                                        {
-                                            <div class="p-2 border bg-light text-dark small">
-                                                <i class="bi bi-info-circle-fill me-1"></i>
-                                                <strong>Lưu ý phần cứng (SRS FR-03):</strong> Đĩa 4K UHD yêu cầu đầu phát 4K chuyên dụng để đọc dữ liệu.
-                                            </div>
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             }
         </div>
 
-        <!-- DẢI 4 BANNER HÌNH ẢNH GIỮA TRANG (GIỐNG HỆT BỐ CỤC 4 Ô TRONG ẢNH MẪU) -->
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 pt-2">
+        <!-- DẢI 4 BANNER CHỦ ĐỀ GIỮA TRANG -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
             <div class="col">
-                <div class="banner-slot" style="height: 150px;">
-                    <!-- CHỖ THAY ẢNH BANNER GIỮA 1 -->
-                    <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80" alt="Promo Banner 1" />
-                    <div class="banner-overlay-compact">
-                        <h6 class="fw-bold mb-0">CHRISTOPHER NOLAN 4K</h6>
-                        <small class="text-light opacity-75">Bộ sưu tập IMAX 70mm</small>
+                <a asp-controller="Products" asp-action="Index" asp-route-search="Nolan" class="visual-cat-card">
+                    <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80"
+                         alt="Christopher Nolan" onerror="this.onerror=null; this.src='@fallbackCover';" />
+                    <div class="visual-cat-caption">
+                        <span class="small text-uppercase fw-bold opacity-75">DIRECTOR SPOTLIGHT</span>
+                        <h6 class="fw-black mb-0">CHRISTOPHER NOLAN 4K</h6>
                     </div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="banner-slot" style="height: 150px;">
-                    <!-- CHỖ THAY ẢNH BANNER GIỮA 2 -->
-                    <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80" alt="Promo Banner 2" />
-                    <div class="banner-overlay-compact">
-                        <h6 class="fw-bold mb-0">CRITERION COLLECTION</h6>
-                        <small class="text-light opacity-75">Kiệt tác điện ảnh phục chế 4K</small>
+                <a asp-controller="Products" asp-action="Index" asp-route-packagingType="Boxset" class="visual-cat-card">
+                    <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80"
+                         alt="Criterion Collection" onerror="this.onerror=null; this.src='@fallbackCover';" />
+                    <div class="visual-cat-caption">
+                        <span class="small text-uppercase fw-bold opacity-75">RESTORED CLASSICS</span>
+                        <h6 class="fw-black mb-0">CRITERION & BOXSET</h6>
                     </div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="banner-slot" style="height: 150px;">
-                    <!-- CHỖ THAY ẢNH BANNER GIỮA 3 -->
-                    <img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=600&q=80" alt="Promo Banner 3" />
-                    <div class="banner-overlay-compact">
-                        <h6 class="fw-bold mb-0">DOLBY ATMOS TRUEHD</h6>
-                        <small class="text-light opacity-75">Âm thanh vòm rạp chiếu</small>
+                <a asp-controller="Products" asp-action="Index" asp-route-audioFormat="Dolby Atmos" class="visual-cat-card">
+                    <img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=600&q=80"
+                         alt="Dolby Atmos" onerror="this.onerror=null; this.src='@fallbackCover';" />
+                    <div class="visual-cat-caption">
+                        <span class="small text-uppercase fw-bold opacity-75">OBJECT-BASED AUDIO</span>
+                        <h6 class="fw-black mb-0">DOLBY ATMOS TRUEHD</h6>
                     </div>
-                </div>
+                </a>
             </div>
             <div class="col">
-                <div class="banner-slot" style="height: 150px;">
-                    <!-- CHỖ THAY ẢNH BANNER GIỮA 4 -->
-                    <img src="https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=600&q=80" alt="Promo Banner 4" />
-                    <div class="banner-overlay-compact">
-                        <h6 class="fw-bold mb-0">COMBO ĐẦU PHÁT + ĐĨA 4K</h6>
-                        <small class="text-light opacity-75">Ưu đãi giảm thêm 5%</small>
+                <a asp-controller="Products" asp-action="Index" asp-route-productType="Player" class="visual-cat-card">
+                    <img src="https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=600&q=80"
+                         alt="4K Players" onerror="this.onerror=null; this.src='@fallbackCover';" />
+                    <div class="visual-cat-caption">
+                        <span class="small text-uppercase fw-bold opacity-75">HOME THEATER GEAR</span>
+                        <h6 class="fw-black mb-0">ĐẦU PHÁT 4K BLU-RAY</h6>
                     </div>
-                </div>
+                </a>
             </div>
         </div>
     </div>
 
-    <!-- KHU VỰC 6: HÀNG SẢN PHẨM CHUYÊN BIỆT - STEELBOOK & BOXSET                 -->
+    <!-- KHU VỰC 6: 03 // STEELBOOK & BOXSET COLLECTION -->
     @if (steelbooksAndBoxsets.Any())
     {
         <div class="mb-5">
-            <div class="section-header-bw">
-                <h3 class="section-title-bw">STEELBOOK & BOXSET COLLECTION (ẤN PHẨM SƯU TẦM)</h3>
-                <a asp-action="Index" asp-route-packagingType="Steelbook" class="small text-decoration-none fw-bold" style="color: var(--bw-text);">Xem tất cả &raquo;</a>
+            <div class="editorial-header">
+                <div>
+                    <span class="editorial-index">03 // COLLECTOR'S VAULT</span>
+                    <h3 class="editorial-title">STEELBOOK & BOXSET COLLECTION</h3>
+                </div>
+                <a asp-controller="Products" asp-action="Index" asp-route-packagingType="Steelbook" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
+                    Xem tất cả <i class="bi bi-arrow-right ms-1"></i>
+                </a>
             </div>
+
             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-4">
                 @foreach (var item in steelbooksAndBoxsets.Take(4))
                 {
                     <div class="col">
-                        <div class="bw-product-card p-3">
-                            <div class="text-center mb-3 py-2" style="background-color: var(--bw-surface);">
-                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80" : item.ImageUrl)"
-                                     class="cover-front" alt="@item.ProductName" />
-                            </div>
-                            <span class="badge bg-dark text-white rounded-0 mb-1" style="width: fit-content;">@item.DiscSpecification?.PackagingType</span>
-                            <h6 class="fw-bold text-truncate mb-1">@item.ProductName</h6>
-                            <div class="fw-black fs-5 mb-2">@item.Price.ToString("N0") đ</div>
-                            <a asp-controller="Cart" asp-action="Add" asp-route-productId="@item.ProductId" class="btn btn-outline-dark btn-sm rounded-0 w-100 fw-bold">
+                        <div class="cinema-card p-3">
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"
+                               class="text-center mb-3 py-3 d-block border" style="background-color: var(--bw-surface);">
+                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? fallbackCover : item.ImageUrl)"
+                                     class="slipcase-img mx-auto border" style="width: 135px; height: 195px;"
+                                     alt="@item.ProductName"
+                                     onerror="this.onerror=null; this.src='@fallbackCover';" />
+                            </a>
+                            <span class="badge bg-dark text-white rounded-0 mb-1" style="width: fit-content;">
+                                @item.DiscSpecification?.PackagingType
+                            </span>
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"
+                               class="fw-bold text-decoration-none text-truncate mb-1" style="color: var(--bw-text);">
+                                @item.ProductName
+                            </a>
+                            <div class="fw-black fs-5 mb-3">@item.Price.ToString("N0") đ</div>
+                            <a asp-controller="Cart" asp-action="Add" asp-route-productId="@item.ProductId"
+                               class="btn btn-outline-dark btn-sm rounded-0 w-100 fw-extrabold mt-auto">
                                 + THÊM VÀO GIỎ
                             </a>
                         </div>
@@ -590,31 +673,45 @@
         </div>
     }
 
-    <!-- KHU VỰC 7: HÀNG THIẾT BỊ ĐẦU PHÁT 4K BLU-RAY (PLAYERS)                    -->
+    <!-- KHU VỰC 7: 04 // 4K ULTRA HD BLU-RAY PLAYERS -->
     @if (players.Any())
     {
         <div class="mb-5">
-            <div class="section-header-bw">
-                <h3 class="section-title-bw">4K ULTRA HD BLU-RAY PLAYERS (THIẾT BỊ ĐẦU PHÁT)</h3>
-                <a asp-action="Index" asp-route-productType="Player" class="small text-decoration-none fw-bold" style="color: var(--bw-text);">Xem tất cả &raquo;</a>
+            <div class="editorial-header">
+                <div>
+                    <span class="editorial-index">04 // REFERENCE PLAYERS</span>
+                    <h3 class="editorial-title">THIẾT BỊ ĐẦU PHÁT 4K BLU-RAY</h3>
+                </div>
+                <a asp-controller="Products" asp-action="Index" asp-route-productType="Player" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
+                    Xem tất cả <i class="bi bi-arrow-right ms-1"></i>
+                </a>
             </div>
+
             <div class="row row-cols-1 row-cols-md-2 g-4">
                 @foreach (var item in players)
                 {
                     <div class="col">
-                        <div class="bw-product-card flex-md-row align-items-center p-3 gap-4">
-                            <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=500&q=80" : item.ImageUrl)"
-                                 style="width: 180px; height: 140px; object-fit: cover;" class="border" alt="@item.ProductName" />
+                        <div class="cinema-card flex-md-row align-items-center p-3 gap-4">
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId">
+                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? fallbackCover : item.ImageUrl)"
+                                     style="width: 190px; height: 150px; object-fit: cover;" class="border"
+                                     alt="@item.ProductName"
+                                     onerror="this.onerror=null; this.src='@fallbackCover';" />
+                            </a>
                             <div class="flex-grow-1">
                                 <span class="badge bg-dark text-white rounded-0 mb-1">@item.Brand.BrandName</span>
-                                <h5 class="fw-bold mb-1">@item.ProductName</h5>
-                                <p class="small text-muted mb-2">
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId"
+                                   class="text-decoration-none d-block" style="color: var(--bw-text);">
+                                    <h5 class="fw-bold mb-1">@item.ProductName</h5>
+                                </a>
+                                <p class="small text-muted mb-3">
                                     <strong>Âm thanh:</strong> @item.PlayerSpecification?.SupportedAudioFormats <br />
                                     <strong>Cổng kết nối:</strong> @item.PlayerSpecification?.ConnectionPorts
                                 </p>
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="fw-black fs-4">@item.Price.ToString("N0") đ</span>
-                                    <a asp-controller="Cart" asp-action="Add" asp-route-productId="@item.ProductId" class="btn btn-dark btn-sm rounded-0 px-3 fw-bold">
+                                    <a asp-controller="Cart" asp-action="Add" asp-route-productId="@item.ProductId"
+                                       class="btn btn-dark btn-sm rounded-0 px-3 fw-extrabold">
                                         MUA ĐẦU PHÁT
                                     </a>
                                 </div>
@@ -625,29 +722,30 @@
             </div>
         </div>
     }
-    <!-- KHU VỰC 8: 2 BANNER KHUYẾN MÃI CUỐI TRANG (GIỐNG HỆT ĐÁY ẢNH MẪU)         -->
+
+    <!-- KHU VỰC 8: 2 BANNER KHUYẾN MÃI CUỐI TRANG -->
     <div class="row g-3 mt-2">
         <div class="col-lg-8">
-            <div class="p-4 border d-flex flex-column flex-md-row justify-content-between align-items-center" style="background-color: #090909; color: #ffffff; min-height: 160px;">
+            <div class="p-4 border border-dark d-flex flex-column flex-md-row justify-content-between align-items-center" style="background-color: #09090b; color: #ffffff; min-height: 165px;">
                 <div>
-                    <span class="badge bg-white text-dark fw-bold mb-2">VIP MEMBER PROMO</span>
+                    <span class="badge bg-white text-dark fw-extrabold rounded-0 mb-2">VIP MEMBER PROMO</span>
                     <h3 class="fw-black mb-1">GIẢM NGAY 200.000Đ CHO ĐƠN TỪ 500K</h3>
                     <p class="small text-secondary mb-0">Sử dụng mã Coupon <strong class="text-white">BLURAY4K</strong> ở bước thanh toán hoặc dùng điểm tích lũy VIP.</p>
                 </div>
                 <div class="mt-3 mt-md-0">
-                    <span class="border border-white px-4 py-2 fw-bold d-inline-block">CODE: BLURAY4K</span>
+                    <span class="border border-white px-4 py-2 fw-extrabold d-inline-block" style="letter-spacing: 1px;">CODE: BLURAY4K</span>
                 </div>
             </div>
         </div>
         <div class="col-lg-4">
-            <div class="banner-slot" style="height: 160px;">
-                <!-- CHỖ THAY ẢNH BANNER CUỐI TRANG -->
-                <img src="https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=600&q=80" alt="Bottom Promo" />
-                <div class="banner-overlay-compact">
-                    <h5 class="fw-bold mb-1">ĐẶT TRƯỚC ẤN PHẨM HIẾM</h5>
-                    <small class="text-light">Tự động giữ suất kho ngay khi thanh toán</small>
+            <a asp-controller="Products" asp-action="Index" asp-route-onlyPreOrder="true" class="hero-frame text-decoration-none" style="height: 165px;">
+                <img src="https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=600&q=80"
+                     alt="Bottom Promo" onerror="this.onerror=null; this.src='@fallbackCover';" />
+                <div class="hero-sub-overlay">
+                    <h5 class="fw-black mb-1">ĐẶT TRƯỚC ẤN PHẨM HIẾM</h5>
+                    <small class="text-light opacity-75">Tự động giữ suất kho ngay khi thanh toán</small>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 

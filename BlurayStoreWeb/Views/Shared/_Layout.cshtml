@@ -9,112 +9,134 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - BLURAY & 4K STORE</title>
+    <title>@ViewData["Title"] - CINEVAULT 4K</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/BlurayStoreWeb.styles.css" asp-append-version="true" />
     <style>
-            :root {
-                --bw-bg: #ffffff;
-                --bw-surface: #f8f9fa;
-                --bw-text: #111111;
-                --bw-border: #e5e7eb;
-                --bw-card: #ffffff;
+        :root {
+            --bw-bg: #ffffff;
+            --bw-surface: #f4f4f5;
+            --bw-text: #09090b;
+            --bw-muted: #52525b;
+            --bw-border: #e4e4e7;
+            --bw-card: #ffffff;
+            --bw-accent: #09090b;
+            --bw-accent-text: #ffffff;
+        }
+
+        [data-bs-theme="dark"] {
+            --bw-bg: #09090b;
+            --bw-surface: #121215;
+            --bw-text: #fafafa;
+            --bw-muted: #a1a1aa;
+            --bw-border: #27272a;
+            --bw-card: #111113;
+            --bw-accent: #fafafa;
+            --bw-accent-text: #09090b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bw-bg);
+            color: var(--bw-text);
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* Dải Top Banner Phim trên cùng */
+        .top-promo-strip {
+            background: #000000;
+            color: #ffffff;
+            font-size: 0.76rem;
+            letter-spacing: 0.6px;
+            border-bottom: 1px solid #27272a;
+        }
+
+        /* Header chính Đen tuyền */
+        .main-header-bw {
+            background-color: #09090b;
+            color: #ffffff;
+            padding: 16px 0;
+        }
+
+        /* Thanh Menu danh mục phụ - Tương phản cao */
+        .sub-navbar-bw {
+            background-color: #18181b;
+            border-top: 1px solid #27272a;
+            border-bottom: 2px solid #000000;
+        }
+
+            .sub-navbar-bw .nav-link {
+                color: #f4f4f5;
+                font-size: 0.82rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                padding: 11px 18px;
+                letter-spacing: 0.6px;
+                transition: all 0.18s ease;
             }
 
-            [data-bs-theme="dark"] {
-                --bw-bg: #0a0a0a;
-                --bw-surface: #141414;
-                --bw-text: #f3f4f6;
-                --bw-border: #262626;
-                --bw-card: #121212;
-            }
-
-            body {
-                font-family: 'Inter', sans-serif;
-                background-color: var(--bw-bg);
-                color: var(--bw-text);
-                transition: background-color 0.2s ease, color 0.2s ease;
-            }
-            /* Dải Top Banner Phim trên cùng giống ảnh mẫu */
-            .top-Promo-Strip {
-                background: #000000;
-                color: #ffffff;
-                font-size: 0.78rem;
-                letter-spacing: 0.5px;
-                border-bottom: 1px solid #222;
-            }
-            /* Header chính Đen tuyền */
-            .main-header-bw {
-                background-color: #090909;
-                color: #ffffff;
-                padding: 16px 0;
-            }
-            /* Thanh Menu danh mục phụ */
-            .sub-navbar-bw {
-                background-color: #171717;
-                border-top: 1px solid #262626;
-                border-bottom: 2px solid #000000;
-            }
-
-                .sub-navbar-bw .nav-link {
-                    color: #e5e5e5 !important;
-                    font-size: 0.85rem;
-                    font-weight: 600;
-                    text-transform: uppercase;
-                    padding: 10px 16px !important;
-                    letter-spacing: 0.4px;
-                }
-
-                    .sub-navbar-bw .nav-link:hover {
-                        background-color: #ffffff;
-                        color: #000000 !important;
-                    }
-
-            .footer-bw {
-                background-color: #090909;
-                color: #a3a3a3;
-                border-top: 1px solid #262626;
-            }
-
-                .footer-bw h6 {
+                .sub-navbar-bw .nav-link:hover {
+                    background-color: #27272a;
                     color: #ffffff;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    font-size: 0.85rem;
-                    letter-spacing: 0.8px;
                 }
 
-                .footer-bw a {
-                    color: #a3a3a3;
-                    text-decoration: none;
-                    font-size: 0.84rem;
+            /* Nút Tất cả sản phẩm nổi bật - Đảm bảo chữ đen rõ nét trên nền trắng */
+            .sub-navbar-bw .nav-link-featured {
+                background-color: #ffffff !important;
+                color: #09090b !important;
+                font-weight: 800 !important;
+            }
+
+                .sub-navbar-bw .nav-link-featured:hover {
+                    background-color: #e4e4e7 !important;
+                    color: #000000 !important;
                 }
 
-                    .footer-bw a:hover {
-                        color: #ffffff;
-                    }
+        .footer-bw {
+            background-color: #09090b;
+            color: #a1a1aa;
+            border-top: 1px solid #27272a;
+        }
+
+            .footer-bw h6 {
+                color: #ffffff;
+                font-weight: 800;
+                text-transform: uppercase;
+                font-size: 0.82rem;
+                letter-spacing: 0.8px;
+            }
+
+            .footer-bw a {
+                color: #a1a1aa;
+                text-decoration: none;
+                font-size: 0.84rem;
+            }
+
+                .footer-bw a:hover {
+                    color: #ffffff;
+                }
     </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
     <!-- 1. DẢI BANNER TRÊN CÙNG -->
-    <div class="top-Promo-Strip py-2">
+    <div class="top-promo-strip py-2">
         <div class="container d-flex justify-content-between align-items-center">
             <div>
-                <span class="badge bg-white text-dark fw-bold me-2">NEW 4K</span>
+                <span class="badge bg-white text-dark fw-extrabold me-2 rounded-0">4K MASTER</span>
                 <span>CHUYÊN TRANG ĐĨA PHIM BLU-RAY 4K ULTRA HD, STEELBOOK GIỚI HẠN & ĐẦU PHÁT CAO CẤP</span>
             </div>
             <div class="d-none d-md-flex align-items-center gap-3">
                 <span><i class="bi bi-award me-1"></i>Tích lũy 1% điểm VIP</span>
-                <span>|</span>
-                <span><i class="bi bi-Telephone me-1"></i>Hotline: 1900 6868</span>
+                <span class="text-secondary">|</span>
+                <span><i class="bi bi-telephone me-1"></i>Hotline: 1900 6868</span>
             </div>
         </div>
     </div>
 
-    <!-- 2. HEADER CHÍNH (LOGO + THANH TÌM KIẾM RỘNG GIỐNG MẪU + GIỎ HÀNG + ĐỔI MÀU TRẮNG/ĐEN) -->
+    <!-- 2. HEADER CHÍNH -->
     <header class="sticky-top shadow-sm">
         <div class="main-header-bw">
             <div class="container">
@@ -122,26 +144,26 @@
                     <!-- Logo -->
                     <div class="col-lg-3 col-md-4">
                         <a class="text-decoration-none d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
-                            <div class="bg-white text-dark px-2 py-1 rounded-1 fw-black fs-4">
+                            <div class="bg-white text-dark px-2 py-1 fw-black fs-4 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
                                 <i class="bi bi-disc-fill"></i>
                             </div>
                             <div>
-                                <span class="fw-bolder fs-4 text-white d-block lh-1" style="letter-spacing: 1px;">CINEVAULT</span>
-                                <small class="text-secondary" style="font-size: 0.65rem; letter-spacing: 2px;">4K BLU-RAY & PLAYERS</small>
+                                <span class="fw-black fs-4 text-white d-block lh-1" style="letter-spacing: 1.5px;">CINEVAULT</span>
+                                <small class="text-secondary fw-semibold" style="font-size: 0.65rem; letter-spacing: 2px;">4K BLU-RAY & PLAYERS</small>
                             </div>
                         </a>
                     </div>
 
-                    <!-- Thanh tìm kiếm trung tâm (Giống hệt mẫu POH KIM) -->
+                    <!-- Thanh tìm kiếm trung tâm -->
                     <div class="col-lg-5 col-md-8">
-                        <form method="get" asp-controller="Home" asp-action="Index" class="input-group">
-                            <select name="productType" class="form-select bg-light text-dark fw-semibold border-0" style="max-width: 130px; font-size: 0.85rem;">
+                        <form method="get" asp-controller="Products" asp-action="Index" class="input-group">
+                            <select name="productType" class="form-select bg-light text-dark fw-bold border-0 rounded-0" style="max-width: 135px; font-size: 0.84rem;">
                                 <option value="">Tất cả</option>
                                 <option value="Disc">Đĩa Blu-ray</option>
                                 <option value="Player">Đầu phát 4K</option>
                             </select>
-                            <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control border-0" placeholder="Tìm tên phim, đạo diễn, diễn viên, đầu phát..." />
-                            <button class="btn btn-light fw-bold px-4 border-start" type="submit">
+                            <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control border-0 rounded-0" placeholder="Tìm tên phim, đạo diễn, diễn viên, đầu phát..." />
+                            <button class="btn btn-light fw-extrabold px-4 border-start rounded-0 text-dark" type="submit">
                                 <i class="bi bi-search me-1"></i> TÌM
                             </button>
                         </form>
@@ -149,30 +171,29 @@
 
                     <!-- Cụm nút Tài khoản, Giỏ hàng & Chuyển nền Đen/Trắng -->
                     <div class="col-lg-4 col-12 d-flex justify-content-lg-end justify-content-between align-items-center gap-2">
-                        <!-- Nút đổi giao diện Trắng / Đen -->
-                        <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm px-2 py-1" title="Chuyển chế độ Trắng / Đen">
-                            <i class="bi bi-moon-stars-fill" id="themeIcon"></i> <span id="themeText" class="small">Nền Tối</span>
+                        <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm px-2 py-1 rounded-0" title="Chuyển chế độ Trắng / Đen">
+                            <i class="bi bi-moon-stars-fill" id="themeIcon"></i> <span id="themeText" class="small fw-semibold">Nền Tối</span>
                         </button>
 
-                        <a class="btn btn-outline-light btn-sm px-3" asp-controller="Cart" asp-action="Index">
+                        <a class="btn btn-outline-light btn-sm px-3 rounded-0 fw-semibold" asp-controller="Cart" asp-action="Index">
                             <i class="bi bi-bag-check-fill me-1"></i> Giỏ hàng
                         </a>
 
                         @if (userId != null)
                         {
-                            <span class="badge bg-white text-dark py-2 px-2">
+                            <span class="badge bg-white text-dark py-2 px-2 rounded-0 fw-bold">
                                 <i class="bi bi-person-fill"></i> @fullName (@role)
                             </span>
-                            <a class="btn btn-danger btn-sm" asp-controller="Account" asp-action="Logout" title="Đăng xuất">
+                            <a class="btn btn-danger btn-sm rounded-0" asp-controller="Account" asp-action="Logout" title="Đăng xuất">
                                 <i class="bi bi-box-arrow-right"></i>
                             </a>
                         }
                         else
                         {
-                            <a class="btn btn-light btn-sm fw-bold text-dark" asp-controller="Account" asp-action="Login">
+                            <a class="btn btn-light btn-sm fw-bold text-dark rounded-0 px-3" asp-controller="Account" asp-action="Login">
                                 Đăng nhập
                             </a>
-                            <a class="btn btn-outline-secondary text-white btn-sm" asp-controller="Account" asp-action="Register">
+                            <a class="btn btn-outline-secondary text-white btn-sm rounded-0 px-3" asp-controller="Account" asp-action="Register">
                                 Đăng ký
                             </a>
                         }
@@ -186,19 +207,19 @@
             <div class="container">
                 <div class="navbar-nav d-flex flex-row flex-wrap w-100 justify-content-between">
                     <div class="d-flex flex-wrap">
-                        <a class="nav-link bg-white text-dark fw-bold px-3" asp-controller="Home" asp-action="Index">
-                            <i class="bi bi-list-ul me-1"></i> TẤT CẢ DANH MỤC
+                        <a class="nav-link nav-link-featured" asp-controller="Products" asp-action="Index">
+                            <i class="bi bi-grid-fill me-1"></i> TẤT CẢ SẢN PHẨM
                         </a>
-                        <a class="nav-link" asp-controller="Home" asp-action="Index" asp-route-productType="Disc" asp-route-resolution="4K UHD">
+                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-productType="Disc" asp-route-resolution="4K UHD">
                             4K ULTRA HD MOVIES
                         </a>
-                        <a class="nav-link" asp-controller="Home" asp-action="Index" asp-route-packagingType="Steelbook">
+                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-packagingType="Steelbook">
                             STEELBOOK GIỚI HẠN
                         </a>
-                        <a class="nav-link" asp-controller="Home" asp-action="Index" asp-route-packagingType="Boxset">
+                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-packagingType="Boxset">
                             BOXSET & CRITERION
                         </a>
-                        <a class="nav-link" asp-controller="Home" asp-action="Index" asp-route-productType="Player">
+                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-productType="Player">
                             THIẾT BỊ ĐẦU PHÁT 4K
                         </a>
                     </div>
@@ -229,7 +250,7 @@
         </main>
     </div>
 
-    <!-- 4. FOOTER 5 CỘT GIỐNG MẪU -->
+    <!-- 4. FOOTER -->
     <footer class="footer-bw pt-5 pb-4 mt-auto">
         <div class="container">
             <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
@@ -242,18 +263,18 @@
                 <div class="col-lg-2 col-md-6">
                     <h6 class="mb-3">Danh mục Đĩa</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2">
-                        <li><a asp-controller="Home" asp-action="Index" asp-route-resolution="4K UHD">Đĩa 4K Ultra HD</a></li>
-                        <li><a asp-controller="Home" asp-action="Index" asp-route-resolution="1080p">Đĩa Blu-ray 1080p</a></li>
-                        <li><a asp-controller="Home" asp-action="Index" asp-route-packagingType="Steelbook">Vỏ thiếc Steelbook</a></li>
-                        <li><a asp-controller="Home" asp-action="Index" asp-route-packagingType="Boxset">Bộ sưu tập Boxset</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-resolution="4K UHD">Đĩa 4K Ultra HD</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-resolution="1080p">Đĩa Blu-ray 1080p</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-packagingType="Steelbook">Vỏ thiếc Steelbook</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-packagingType="Boxset">Bộ sưu tập Boxset</a></li>
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <h6 class="mb-3">Thiết bị & Dịch vụ</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2">
-                        <li><a asp-controller="Home" asp-action="Index" asp-route-productType="Player">Đầu phát 4K Panasonic / Sony</a></li>
-                        <li><a href="#">Tư vấn tương thích phần cứng 4K</a></li>
-                        <li><a href="#">Chính sách Đặt trước (Pre-order)</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-productType="Player">Đầu phát 4K Panasonic / Sony</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-onlyPreOrder="true">Ấn phẩm Đặt trước (Pre-order)</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-onlyInStock="true">Sản phẩm sẵn hàng giao ngay</a></li>
                         <li><a href="#">Khách hàng thân thiết VIP (Tích 1%)</a></li>
                     </ul>
                 </div>
@@ -261,16 +282,16 @@
                     <h6 class="mb-3">Thanh toán & Bảo mật</h6>
                     <p class="small mb-3">Hỗ trợ thanh toán COD, VNPAY, MoMo và VietQR. Tự động khóa tồn kho tức thời (ACID Transaction).</p>
                     <div class="d-flex gap-2">
-                        <span class="badge border border-secondary text-light px-2 py-1">COD</span>
-                        <span class="badge border border-secondary text-light px-2 py-1">VNPAY</span>
-                        <span class="badge border border-secondary text-light px-2 py-1">MoMo</span>
-                        <span class="badge border border-secondary text-light px-2 py-1">VietQR</span>
+                        <span class="badge border border-secondary text-light px-2 py-1 rounded-0">COD</span>
+                        <span class="badge border border-secondary text-light px-2 py-1 rounded-0">VNPAY</span>
+                        <span class="badge border border-secondary text-light px-2 py-1 rounded-0">MoMo</span>
+                        <span class="badge border border-secondary text-light px-2 py-1 rounded-0">VietQR</span>
                     </div>
                 </div>
             </div>
             <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 small">
                 <span>&copy; 2026 CINEVAULT 4K Store - Đồ án Kỹ thuật Phần mềm (.NET 10.0 & SQL Server)</span>
-                <span>Tông màu: Monochrome Black & White</span>
+                <span>Monochrome Cinema Edition</span>
             </div>
         </div>
     </footer>
@@ -278,32 +299,31 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-            // Script chuyển đổi qua lại giữa Nền Trắng (Light) và Nền Đen (Dark)
-            const htmlRoot = document.getElementById('htmlRoot');
-            const toggleBtn = document.getElementById('themeToggleBtn');
-            const themeIcon = document.getElementById('themeIcon');
-            const themeText = document.getElementById('themeText');
+        const htmlRoot = document.getElementById('htmlRoot');
+        const toggleBtn = document.getElementById('themeToggleBtn');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeText = document.getElementById('themeText');
 
-            const savedTheme = localStorage.getItem('bw_theme') || 'light';
-            applyTheme(savedTheme);
+        const savedTheme = localStorage.getItem('bw_theme') || 'light';
+        applyTheme(savedTheme);
 
-            toggleBtn.addEventListener('click', () => {
-                const current = htmlRoot.getAttribute('data-bs-theme');
-                const next = current === 'light' ? 'dark' : 'light';
-                localStorage.setItem('bw_theme', next);
-                applyTheme(next);
-            });
+        toggleBtn.addEventListener('click', () => {
+            const current = htmlRoot.getAttribute('data-bs-theme');
+            const next = current === 'light' ? 'dark' : 'light';
+            localStorage.setItem('bw_theme', next);
+            applyTheme(next);
+        });
 
-            function applyTheme(theme) {
-                htmlRoot.setAttribute('data-bs-theme', theme);
-                if (theme === 'dark') {
-                    themeIcon.className = 'bi bi-sun-fill text-warning';
-                    themeText.textContent = 'Nền Trắng';
-                } else {
-                    themeIcon.className = 'bi bi-moon-stars-fill';
-                    themeText.textContent = 'Nền Tối';
-                }
+        function applyTheme(theme) {
+            htmlRoot.setAttribute('data-bs-theme', theme);
+            if (theme === 'dark') {
+                themeIcon.className = 'bi bi-sun-fill text-warning';
+                themeText.textContent = 'Nền Trắng';
+            } else {
+                themeIcon.className = 'bi bi-moon-stars-fill';
+                themeText.textContent = 'Nền Tối';
             }
+        }
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

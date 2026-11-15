@@ -1,0 +1,291 @@
+﻿@model BlurayStoreWeb.Models.Product
+@{
+    ViewData["Title"] = Model.ProductName;
+    bool isDisc = Model.ProductType == "Disc" && Model.DiscSpecification != null;
+    bool isPlayer = Model.ProductType == "Player" && Model.PlayerSpecification != null;
+    bool isLowStock = Model.StockQuantity > 0 && Model.StockQuantity < Model.MinStockAlert;
+    decimal oldPrice = Model.Price * 1.15m;
+
+    var combo = ViewBag.ComboSuggestion as BlurayStoreWeb.Models.Product;
+    var related = ViewBag.RelatedProducts as List<BlurayStoreWeb.Models.Product>;
+}
+
+<style>
+    .detail-showcase {
+        background-color: var(--bw-surface);
+        border: 1px solid var(--bw-border);
+        padding: 2.5rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .detail-cover-main {
+        width: 240px;
+        height: 330px;
+        object-fit: cover;
+        border: 1px solid #333;
+        box-shadow: -10px 14px 25px rgba(0,0,0,0.4);
+    }
+
+    .spec-table-bw th {
+        background-color: var(--bw-surface);
+        width: 35%;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    .spec-table-bw td {
+        font-size: 0.85rem;
+    }
+</style>
+
+<div class="py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-decoration-none" style="color: var(--bw-text);">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Products" asp-action="Index" class="text-decoration-none" style="color: var(--bw-text);">Sản phẩm</a></li>
+            <li class="breadcrumb-item active fw-bold" aria-current="page">@Model.Sku</li>
+        </ol>
+    </nav>
+
+    <!-- KHỐI CHÍNH: HÌNH ẢNH BÊN TRÁI + THÔNG TIN ĐẶT MUA BÊN PHẢI -->
+    <div class="row g-4 mb-5">
+        <!-- Cột Trái: Trưng bày Bìa đĩa / Thiết bị -->
+        <div class="col-lg-5">
+            <div class="detail-showcase">
+                <div class="mb-3 d-flex gap-2">
+                    <span class="badge bg-dark text-white rounded-0 px-3 py-2">@Model.Brand.BrandName</span>
+                    @if (isDisc)
+                    {
+                        <span class="badge border border-dark rounded-0 px-3 py-2" style="color: var(--bw-text);">
+                            @Model.DiscSpecification!.PackagingType
+                        </span>
+                    }
+                    @if (Model.IsPreOrder)
+                    {
+                        <span class="badge bg-white text-dark border border-dark rounded-0 px-3 py-2 fw-bold">PRE-ORDER</span>
+                    }
+                </div>
+
+                <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80" : Model.ImageUrl)"
+                     alt="@Model.ProductName" class="detail-cover-main mb-3"
+                     onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80';" />
+
+                <div class="small text-muted text-center">
+                    <i class="bi bi-upc-scan me-1"></i> Mã SKU: <strong>@Model.Sku</strong>
+                    @if (Model.ReleaseDate.HasValue)
+                    {
+                        <span class="mx-2">|</span>
+                        <span>Phát hành: <strong>@Model.ReleaseDate.Value.ToString("dd/MM/yyyy")</strong></span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột Phải: Giá bán, Tình trạng kho, Cảnh báo tương thích 4K & Nút Mua -->
+        <div class="col-lg-7">
+            <div class="p-4 border h-100 d-flex flex-column" style="background-color: var(--bw-card);">
+                <h2 class="fw-black mb-2" style="line-height: 1.3;">@Model.ProductName</h2>
+
+                <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                    <div class="text-warning small">
+                        <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                        <span class="text-muted ms-1">(Đánh giá chuẩn gốc)</span>
+                    </div>
+                    <span class="text-muted">|</span>
+                    <div>
+                        @if (Model.IsPreOrder)
+                        {
+                            <span class="badge bg-dark text-white rounded-0">Đang mở đặt trước (@Model.StockQuantity suất)</span>
+                        }
+                        else if (isLowStock)
+                        {
+                            <span class="badge bg-danger rounded-0">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Sắp hết hàng (Chỉ còn @Model.StockQuantity)
+                            </span>
+                        }
+                        else if (Model.StockQuantity > 0)
+                        {
+                            <span class="badge bg-success rounded-0">
+                                <i class="bi bi-check-circle-fill me-1"></i>Còn hàng sẵn sàng giao (@Model.StockQuantity)
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary rounded-0">Tạm hết hàng</span>
+                        }
+                    </div>
+                </div>
+
+                <!-- Giá bán & Điểm VIP -->
+                <div class="p-3 mb-3 border" style="background-color: var(--bw-surface);">
+                    <div class="d-flex align-items-baseline gap-3">
+                        <span class="display-6 fw-black">@Model.Price.ToString("N0") đ</span>
+                        <span class="text-muted text-decoration-line-through fs-5">@oldPrice.ToString("N0") đ</span>
+                        <span class="badge bg-dark text-white rounded-0">-15%</span>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        <i class="bi bi-gem me-1"></i> Thành viên VIP tích lũy ngay <strong>+@((Model.Price * 0.01m).ToString("N0")) điểm</strong> khi hoàn tất đơn hàng.
+                    </div>
+                </div>
+
+                <p class="small mb-3" style="line-height: 1.6;">@Model.Description</p>
+
+                <!-- CẢNH BÁO TƯƠNG THÍCH PHẦN CỨNG (SRS FR-03 & Mục 2.4) -->
+                @if (isDisc && Model.DiscSpecification!.Resolution == "4K UHD")
+                {
+                    <div class="p-3 mb-3 border border-dark" style="background-color: var(--bw-surface);">
+                        <div class="fw-bold small mb-1">
+                            <i class="bi bi-cpu-fill me-1"></i> LƯU Ý TƯƠNG THÍCH THIẾT BỊ (4K ULTRA HD)
+                        </div>
+                        <p class="small text-muted mb-0">
+                            Đĩa chuẩn <strong>4K UHD Blu-ray (2160p)</strong> yêu cầu <strong>Đầu phát 4K chuyên dụng</strong> (như Panasonic DP-UB820 hoặc Sony UBP-X800M2) để đọc dữ liệu. Đầu đĩa Blu-ray 1080p hoặc DVD thông thường sẽ không tương thích.
+                        </p>
+                    </div>
+                }
+
+                <!-- Form chọn số lượng & Thêm vào giỏ hàng -->
+                <form method="get" asp-controller="Cart" asp-action="Add" class="mt-auto pt-3 border-top">
+                    <input type="hidden" name="productId" value="@Model.ProductId" />
+                    <div class="row g-2 align-items-center">
+                        <div class="col-auto">
+                            <label class="small fw-bold me-2">Số lượng:</label>
+                        </div>
+                        <div class="col-3 col-sm-2">
+                            <input type="number" name="quantity" value="1" min="1" max="@(Model.StockQuantity > 0 ? Model.StockQuantity : 1)"
+                                   class="form-control rounded-0 text-center fw-bold" @(Model.StockQuantity == 0 ? "disabled" : "") />
+                        </div>
+                        <div class="col">
+                            <button type="submit" class="btn btn-dark rounded-0 w-100 py-2 fw-bold @(Model.StockQuantity == 0 ? "disabled" : "")">
+                                <i class="bi bi-cart-plus-fill me-2"></i>
+                                @(Model.IsPreOrder ? "ĐẶT TRƯỚC ẤN PHẨM NÀY (PRE-ORDER)" : "THÊM VÀO GIỎ HÀNG")
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- GỢI Ý MUA KÈM COMBO (UC_BH_01 - Luồng <<extend>>) -->
+                @if (combo != null)
+                {
+                    <div class="mt-3 p-3 border d-flex justify-content-between align-items-center gap-3" style="background-color: var(--bw-surface);">
+                        <div class="d-flex align-items-center gap-3">
+                            <img src="@(string.IsNullOrEmpty(combo.ImageUrl) ? "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=200&q=80" : combo.ImageUrl)"
+                                 style="width: 48px; height: 60px; object-fit: cover;" class="border" alt="@combo.ProductName" />
+                            <div>
+                                <span class="badge bg-dark text-white rounded-0 mb-1" style="font-size: 0.65rem;">GỢI Ý MUA KÈM COMBO</span>
+                                <div class="fw-bold small">@combo.ProductName</div>
+                                <div class="small fw-black">@combo.Price.ToString("N0") đ</div>
+                            </div>
+                        </div>
+                        <a asp-controller="Products" asp-action="Details" asp-route-id="@combo.ProductId" class="btn btn-outline-dark btn-sm rounded-0 text-nowrap">
+                            Xem kèm
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- KHỐI 2: BẢNG THÔNG SỐ KỸ THUẬT CHI TIẾT -->
+    <div class="mb-5">
+        <h5 class="fw-black text-uppercase border-bottom border-2 pb-2 mb-3">
+            <i class="bi bi-list-check me-2"></i>Đặc tả Thông số Kỹ thuật
+        </h5>
+
+        <table class="table table-bordered spec-table-bw">
+            <tbody>
+                <tr>
+                    <th>Tên sản phẩm chính thức</th>
+                    <td>@Model.ProductName</td>
+                </tr>
+                <tr>
+                    <th>Mã lưu kho (SKU)</th>
+                    <td><code>@Model.Sku</code></td>
+                </tr>
+                <tr>
+                    <th>Hãng phát hành / Thương hiệu</th>
+                    <td>@Model.Brand.BrandName</td>
+                </tr>
+                @if (isDisc)
+                {
+                    <tr>
+                        <th>Độ phân giải hình ảnh</th>
+                        <td><strong>@Model.DiscSpecification!.Resolution</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Dải tương phản động (HDR)</th>
+                        <td>@(Model.DiscSpecification.Hdrformat ?? "Standard Dynamic Range (SDR)")</td>
+                    </tr>
+                    <tr>
+                        <th>Chuẩn âm thanh vòm</th>
+                        <td><strong>@Model.DiscSpecification.AudioFormat</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Quy cách đóng gói / Vỏ đĩa</th>
+                        <td>@Model.DiscSpecification.PackagingType</td>
+                    </tr>
+                    <tr>
+                        <th>Đạo diễn</th>
+                        <td>@Model.DiscSpecification.Director</td>
+                    </tr>
+                    <tr>
+                        <th>Diễn viên chính</th>
+                        <td>@Model.DiscSpecification.CastMembers</td>
+                    </tr>
+                    <tr>
+                        <th>Ngôn ngữ phụ đề</th>
+                        <td>@Model.DiscSpecification.Subtitles</td>
+                    </tr>
+                }
+                else if (isPlayer)
+                {
+                    <tr>
+                        <th>Hỗ trợ giải mã 4K Ultra HD</th>
+                        <td>@(Model.PlayerSpecification!.Supports4Kuhd ? "Có hỗ trợ (2160p HDR10+ / Dolby Vision)" : "Chỉ hỗ trợ 1080p")</td>
+                    </tr>
+                    <tr>
+                        <th>Chuẩn giải mã âm thanh</th>
+                        <td>@Model.PlayerSpecification.SupportedAudioFormats</td>
+                    </tr>
+                    <tr>
+                        <th>Cổng kết nối vật lý</th>
+                        <td>@Model.PlayerSpecification.ConnectionPorts</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- KHỐI 3: SẢN PHẨM LIÊN QUAN -->
+    @if (related != null && related.Any())
+    {
+        <div>
+            <div class="d-flex justify-content-between align-items-center border-bottom border-2 pb-2 mb-3">
+                <h5 class="fw-black text-uppercase mb-0">Sản phẩm khác có thể bạn quan tâm</h5>
+                <a asp-controller="Products" asp-action="Index" class="small text-decoration-none fw-bold" style="color: var(--bw-text);">Xem toàn bộ &raquo;</a>
+            </div>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-3">
+                @foreach (var item in related)
+                {
+                    <div class="col">
+                        <div class="border p-3 h-100 d-flex flex-column" style="background-color: var(--bw-card);">
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="text-center py-2 mb-2 d-block" style="background-color: var(--bw-surface);">
+                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80" : item.ImageUrl)"
+                                     style="width: 110px; height: 155px; object-fit: cover;" class="border" alt="@item.ProductName" />
+                            </a>
+                            <span class="badge bg-dark text-white rounded-0 mb-1" style="width: fit-content;">@item.Brand.BrandName</span>
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="fw-bold text-decoration-none text-truncate mb-1" style="color: var(--bw-text);">
+                                @item.ProductName
+                            </a>
+                            <div class="fw-black mt-auto">@item.Price.ToString("N0") đ</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
