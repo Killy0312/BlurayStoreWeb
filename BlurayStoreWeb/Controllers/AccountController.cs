@@ -14,120 +14,76 @@ namespace BlurayStoreWeb.Controllers
             _context = context;
         }
 
-        // Tự động khởi tạo 3 tài khoản mẫu (Admin, Kho, Khách) và Mã giảm giá nếu CSDL chưa có
-        private async Task EnsureSeedAccountsAsync()
-        {
-            if (!await _context.Users.AnyAsync())
-            {
-                var seedUsers = new List<User>
-                {
-                    new User
-                    {
-                        FullName = "Quản trị viên Hệ thống",
-                        Email = "admin@bluray.vn",
-                        PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                        Phone = "0901234567",
-                        Address = "Quận 12, TP.HCM",
-                        Role = "Admin",
-                        VipPoints = 500000
-                    },
-                    new User
-                    {
-                        FullName = "Nhân viên Quản lý Kho",
-                        Email = "kho@bluray.vn",
-                        PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                        Phone = "0902345678",
-                        Address = "Kho trung tâm TP.HCM",
-                        Role = "WarehouseStaff",
-                        VipPoints = 0
-                    },
-                    new User
-                    {
-                        FullName = "Phạm Gia Phú (Khách VIP)",
-                        Email = "khachhang@bluray.vn",
-                        PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                        Phone = "0909888777",
-                        Address = "Củ Chi, TP.HCM",
-                        Role = "Customer",
-                        VipPoints = 150000 // Có sẵn 150.000đ điểm tích lũy VIP để test Luồng 4a
-                    }
-                };
-                _context.Users.AddRange(seedUsers);
-                await _context.SaveChangesAsync();
-            }
-
-            if (!await _context.Coupons.AnyAsync())
-            {
-                _context.Coupons.Add(new Coupon
-                {
-                    CouponCode = "BLURAY4K",
-                    DiscountAmount = 200000,
-                    MinOrderValue = 500000,
-                    ExpiryDate = DateTime.Now.AddMonths(6),
-                    IsActive = true
-                });
-                await _context.SaveChangesAsync();
-            }
-        }
-
+        // Hiển thị trang Đăng nhập
         [HttpGet]
-        public async Task<IActionResult> Login()
+        public IActionResult Login()
         {
-            await EnsureSeedAccountsAsync();
             return View();
         }
 
+        // Xử lý Đăng nhập trực tiếp từ bảng Users trong SQL Server
         [HttpPost]
         public async Task<IActionResult> Login(string email, string password)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email && u.IsActive);
-
-            // Kiểm tra mật khẩu băm bằng BCrypt (NFR-04)
-            if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
-                ViewBag.Error = "Email hoặc mật khẩu không chính xác!";
+                ViewBag.Error = "Vui lòng nhập đầy đủ email và mật khẩu.";
                 return View();
             }
 
-            // Lưu thông tin định danh và phân quyền vào Session (HttpOnly Cookie)
+            string normalizedEmail = email.Trim().ToLower();
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive);
+
+            if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
+            {
+                ViewBag.Error = "Email hoặc mật khẩu không chính xác.";
+                return View();
+            }
+
             HttpContext.Session.SetInt32("UserId", user.UserId);
             HttpContext.Session.SetString("FullName", user.FullName);
             HttpContext.Session.SetString("Role", user.Role);
 
-            // Điều hướng theo đúng tác nhân (Actor) trong SRS
-            if (user.Role == "Admin")
-                return RedirectToAction("Index", "Home");
-            if (user.Role == "WarehouseStaff")
-                return RedirectToAction("Index", "Home");
-
             return RedirectToAction("Index", "Home");
         }
 
+        // Hiển thị trang Đăng ký
         [HttpGet]
         public IActionResult Register()
         {
             return View();
         }
 
+        // Xử lý Đăng ký và lưu tài khoản mới xuống SQL Server
         [HttpPost]
         public async Task<IActionResult> Register(string fullName, string email, string password, string phone, string address)
         {
-            if (await _context.Users.AnyAsync(u => u.Email == email))
+            if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
-                ViewBag.Error = "Email này đã được đăng ký!";
+                ViewBag.Error = "Vui lòng điền đầy đủ họ tên, email và mật khẩu.";
+                return View();
+            }
+
+            string normalizedEmail = email.Trim().ToLower();
+            bool emailExists = await _context.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
+            if (emailExists)
+            {
+                ViewBag.Error = "Email này đã được đăng ký. Vui lòng dùng email khác.";
                 return View();
             }
 
             var newUser = new User
             {
-                FullName = fullName,
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password), // Mã hóa một chiều BCrypt
-                Phone = phone,
-                Address = address,
+                FullName = fullName.Trim(),
+                Email = normalizedEmail,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+                Phone = phone?.Trim(),
+                Address = address?.Trim(),
                 Role = "Customer",
                 VipPoints = 0,
-                IsActive = true
+                IsActive = true,
+                CreatedAt = DateTime.Now
             };
 
             _context.Users.Add(newUser);
@@ -137,6 +93,7 @@ namespace BlurayStoreWeb.Controllers
             return RedirectToAction("Login");
         }
 
+        // Đăng xuất và xóa phiên làm việc
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();

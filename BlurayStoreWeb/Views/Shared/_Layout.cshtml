@@ -80,7 +80,7 @@
                 font-size: 0.82rem;
                 font-weight: 700;
                 text-transform: uppercase;
-                padding: 11px 18px;
+                padding: 11px 16px;
                 letter-spacing: 0.6px;
                 transition: all 0.18s ease;
             }
@@ -230,6 +230,12 @@
                         <a class="nav-link text-nowrap" asp-controller="Products" asp-action="Index" asp-route-productType="Player">
                             THIẾT BỊ ĐẦU PHÁT 4K
                         </a>
+                        <a class="nav-link text-nowrap" asp-controller="Home" asp-action="About">
+                            GIỚI THIỆU
+                        </a>
+                        <a class="nav-link text-nowrap" asp-controller="Home" asp-action="Contact">
+                            LIÊN HỆ
+                        </a>
                     </div>
 
                     <div class="d-flex">
@@ -290,7 +296,7 @@
                 <div class="col-lg-4 col-md-6">
                     <h6 class="mb-3"><i class="bi bi-disc-fill me-2"></i>CINEVAULT - BLU-RAY & 4K STORE</h6>
                     <p class="small mb-2">Hệ thống phân phối đĩa phim Blu-ray 4K UHD, ấn phẩm Steelbook sưu tầm và đầu phát chuyên dụng chính hãng.</p>
-                    <p class="small mb-1"><i class="bi bi-geo-alt me-2 text-white"></i>Địa chỉ: TP. Hồ Chí Minh, Việt Nam</p>
+                    <p class="small mb-1"><i class="bi bi-geo-alt me-2 text-white"></i>Địa chỉ: Số 300A Nguyễn Tất Thành, Quận 4, TP.HCM</p>
                     <p class="small mb-1"><i class="bi bi-envelope me-2 text-white"></i>Email: support@cinevault4k.vn</p>
                 </div>
                 <div class="col-lg-2 col-md-6">
@@ -303,12 +309,12 @@
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6">
-                    <h6 class="mb-3">Thiết bị & Dịch vụ</h6>
+                    <h6 class="mb-3">Thông tin & Dịch vụ</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2">
+                        <li><a asp-controller="Home" asp-action="About">Giới thiệu cửa hàng & Chính sách VIP 1%</a></li>
+                        <li><a asp-controller="Home" asp-action="Contact">Liên hệ & Tư vấn phối ghép 4K</a></li>
                         <li><a asp-controller="Products" asp-action="Index" asp-route-productType="Player">Đầu phát 4K Panasonic / Sony</a></li>
                         <li><a asp-controller="Products" asp-action="Index" asp-route-onlyPreOrder="true">Ấn phẩm Đặt trước (Pre-order)</a></li>
-                        <li><a asp-controller="Products" asp-action="Index" asp-route-onlyInStock="true">Sản phẩm sẵn hàng giao ngay</a></li>
-                        <li><a href="#">Khách hàng thân thiết VIP (Tích 1%)</a></li>
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6">
@@ -324,7 +330,11 @@
             </div>
             <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 small">
                 <span>&copy; 2026 CINEVAULT 4K Store - Đồ án Kỹ thuật Phần mềm (.NET 10.0 & SQL Server)</span>
-                <span>Monochrome Cinema Edition</span>
+                <div class="d-flex gap-3">
+                    <a asp-controller="Home" asp-action="About">Giới thiệu</a>
+                    <span>|</span>
+                    <a asp-controller="Home" asp-action="Contact">Liên hệ</a>
+                </div>
             </div>
         </div>
     </footer>

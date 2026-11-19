@@ -83,6 +83,27 @@ namespace BlurayStoreWeb.Controllers
             return View();
         }
 
+        // Trang Thông tin Cửa hàng & Tiêu chuẩn 4K UHD
+        public IActionResult About()
+        {
+            return View();
+        }
+
+        // Trang Liên hệ & Tư vấn Kỹ thuật (GET)
+        [HttpGet]
+        public IActionResult Contact()
+        {
+            return View();
+        }
+
+        // Xử lý gửi biểu mẫu Liên hệ (POST)
+        [HttpPost]
+        public IActionResult Contact(string fullName, string email, string phone, string subject, string message)
+        {
+            TempData["ContactSuccess"] = $"Cảm ơn {fullName}! Yêu cầu tư vấn về \"{subject}\" đã được hệ thống ghi nhận. Bộ phận kỹ thuật sẽ phản hồi qua email {email} trong vòng 24 giờ.";
+            return RedirectToAction("Contact");
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

@@ -5,48 +5,78 @@
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-md-5">
-            <div class="card shadow-sm">
-                <div class="card-header bg-dark text-white text-center py-3">
-                    <h4 class="mb-0 fw-bold">Đăng nhập Hệ thống</h4>
+            <div class="border shadow-sm" style="background-color: var(--bw-card); border-color: var(--bw-border) !important;">
+                <div class="bg-dark text-white text-center py-3 border-bottom border-dark">
+                    <h4 class="mb-0 fw-black text-uppercase" style="letter-spacing: 0.8px;">Đăng nhập Hệ thống</h4>
+                    <small class="text-secondary">CINEVAULT 4K MEMBER ACCESS</small>
                 </div>
-                <div class="card-body p-4">
+
+                <div class="p-4">
                     @if (TempData["Success"] != null)
                     {
-                        <div class="alert alert-success">@TempData["Success"]</div>
+                        <div class="alert alert-dark border-dark rounded-0 small fw-semibold">
+                            <i class="bi bi-check-circle-fill me-1"></i> @TempData["Success"]
+                        </div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger rounded-0 small fw-semibold">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> @TempData["Error"]
+                        </div>
                     }
                     @if (ViewBag.Error != null)
                     {
-                        <div class="alert alert-danger">@ViewBag.Error</div>
+                        <div class="alert alert-danger rounded-0 small fw-semibold">
+                            <i class="bi bi-exclamation-circle-fill me-1"></i> @ViewBag.Error
+                        </div>
                     }
 
                     <form method="post" asp-action="Login">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Email đăng nhập</label>
-                            <input type="email" name="email" class="form-control" required placeholder="Nhập email..." />
+                            <label class="form-label small fw-bold text-uppercase">Email đăng nhập</label>
+                            <input type="email" name="email" class="form-control rounded-0" required placeholder="Nhập địa chỉ email..." />
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Mật khẩu</label>
-                            <input type="password" name="password" class="form-control" required placeholder="Nhập mật khẩu..." />
+
+                        <!-- Ô mật khẩu có nút con mắt ẩn/hiện -->
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-uppercase">Mật khẩu</label>
+                            <div class="input-group">
+                                <input type="password" id="loginPassword" name="password" class="form-control rounded-0" required placeholder="Nhập mật khẩu..." />
+                                <button type="button" id="toggleLoginPassword" class="btn btn-outline-secondary rounded-0" title="Hiện / Ẩn mật khẩu">
+                                    <i class="bi bi-eye" id="loginPasswordIcon"></i>
+                                </button>
+                            </div>
                         </div>
-                        <button type="submit" class="btn btn-dark w-100 py-2 fw-bold">Đăng nhập</button>
+
+                        <button type="submit" class="btn btn-dark rounded-0 w-100 py-2 fw-extrabold text-uppercase">
+                            Đăng nhập
+                        </button>
                     </form>
 
-                    <hr />
-                    <div class="small text-muted bg-light p-3 rounded border">
-                        <strong>Tài khoản mẫu kiểm thử 3 tác nhân (Mật khẩu chung: <code>123456</code>):</strong>
-                        <ul class="mb-0 mt-1 ps-3">
-                            <li>Khách hàng VIP: <code>khachhang@bluray.vn</code></li>
-                            <li>Nhân viên kho: <code>kho@bluray.vn</code></li>
-                            <li>Quản trị viên: <code>admin@bluray.vn</code></li>
-                        </ul>
-                    </div>
-
-                    <div class="text-center mt-3">
-                        <span>Chưa có tài khoản? </span>
-                        <a asp-action="Register" class="fw-bold text-decoration-none">Đăng ký ngay</a>
+                    <div class="text-center mt-4 pt-3 border-top small">
+                        <span class="text-muted">Chưa có tài khoản thành viên? </span>
+                        <a asp-action="Register" class="fw-bold text-decoration-none" style="color: var(--bw-text);">Đăng ký ngay</a>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function() {
+            const pwdInput = document.getElementById('loginPassword');
+            const toggleBtn = document.getElementById('toggleLoginPassword');
+            const icon = document.getElementById('loginPasswordIcon');
+
+            if (pwdInput instanceof HTMLInputElement && toggleBtn && icon) {
+                toggleBtn.addEventListener('click', function() {
+                    const isHidden = pwdInput.type === 'password';
+                    pwdInput.type = isHidden ? 'text' : 'password';
+                    icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+                });
+            }
+        })();
+    </script>
+}

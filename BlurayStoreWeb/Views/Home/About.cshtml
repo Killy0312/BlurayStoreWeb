@@ -1,0 +1,635 @@
+﻿@{
+    ViewData["Title"] = "Về CINEVAULT 4K Store";
+    string fallbackImg = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1000&q=80";
+}
+
+<style>
+    .fw-black {
+        font-weight: 900;
+    }
+
+    .fw-extrabold {
+        font-weight: 800;
+    }
+
+    /* Hero Banner có ảnh nền điện ảnh */
+    .about-hero {
+        position: relative;
+        overflow: hidden;
+        background-color: #09090b;
+        border: 1px solid #27272a;
+        min-height: 410px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .about-hero-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: grayscale(40%) brightness(0.38) contrast(1.15);
+        transform: scale(1.02);
+        transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .about-hero:hover .about-hero-bg {
+        transform: scale(1.06);
+    }
+
+    .about-hero-overlay {
+        position: relative;
+        z-index: 2;
+        background: linear-gradient(95deg, rgba(9,9,11,0.92) 0%, rgba(9,9,11,0.6) 60%, rgba(9,9,11,0.3) 100%);
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .about-stat-bar {
+        position: relative;
+        z-index: 2;
+        background: rgba(9, 9, 11, 0.88);
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(6px);
+    }
+
+    .about-stat-item {
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+        .about-stat-item:last-child {
+            border-right: none;
+        }
+
+    /* Tiêu đề phân mục Editorial */
+    .about-section-head {
+        border-bottom: 2px solid var(--bw-text);
+        padding-bottom: 10px;
+        margin-bottom: 24px;
+    }
+
+    .about-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--bw-muted);
+        display: block;
+    }
+
+    /* Khung ảnh câu chuyện & hiệu ứng hover */
+    .story-img-frame {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--bw-border);
+        background: #09090b;
+    }
+
+        .story-img-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(25%) contrast(1.05);
+            transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+        }
+
+        .story-img-frame:hover img {
+            transform: scale(1.06);
+            filter: grayscale(0%) contrast(1.1);
+        }
+
+    .story-img-caption {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 16px;
+        background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0) 100%);
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    /* Thẻ 3 giá trị cốt lõi có hình ảnh */
+    .pillar-card {
+        background-color: var(--bw-card);
+        border: 1px solid var(--bw-border);
+        transition: all 0.28s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+        .pillar-card:hover {
+            border-color: var(--bw-text);
+            transform: translateY(-6px);
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.14);
+        }
+
+    .pillar-img-wrap {
+        height: 205px;
+        overflow: hidden;
+        position: relative;
+        background: #09090b;
+        border-bottom: 1px solid var(--bw-border);
+    }
+
+        .pillar-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(45%) brightness(0.85);
+            transition: transform 0.5s ease, filter 0.4s ease;
+        }
+
+    .pillar-card:hover .pillar-img-wrap img {
+        transform: scale(1.08);
+        filter: grayscale(0%) brightness(1);
+    }
+
+    .pillar-number {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: #09090b;
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        font-size: 0.72rem;
+        font-weight: 900;
+        padding: 4px 10px;
+        letter-spacing: 1px;
+    }
+
+    /* Thanh so sánh Bitrate trực quan */
+    .bitrate-track {
+        height: 14px;
+        background-color: var(--bw-border);
+        overflow: hidden;
+        position: relative;
+    }
+
+    .bitrate-fill-primary {
+        height: 100%;
+        background-color: var(--bw-text);
+        transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .bitrate-fill-secondary {
+        height: 100%;
+        background-color: #71717a;
+        transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Đĩa Blu-ray xoay nhẹ trang trí */
+    .disc-emblem {
+        width: 130px;
+        height: 130px;
+        border-radius: 50%;
+        background: conic-gradient(from 0deg, #09090b, #3f3f46, #e4e4e7, #27272a, #09090b, #71717a, #09090b);
+        border: 3px solid #27272a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: slowSpin 16s linear infinite;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        flex-shrink: 0;
+    }
+
+        .disc-emblem::after {
+            content: "";
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #09090b;
+            border: 4px solid #a1a1aa;
+        }
+
+    @@keyframes slowSpin {
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    }
+
+    /* Thư viện hình ảnh Showroom */
+    .gallery-tile {
+        height: 220px;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--bw-border);
+        background: #09090b;
+    }
+
+        .gallery-tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(40%) brightness(0.78);
+            transition: all 0.5s ease;
+        }
+
+        .gallery-tile:hover img {
+            filter: grayscale(0%) brightness(0.95);
+            transform: scale(1.07);
+        }
+
+    .gallery-caption {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.05) 65%);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        color: #ffffff;
+    }
+
+    /* Hiệu ứng xuất hiện mượt khi cuộn trang */
+    .reveal-section {
+        opacity: 0;
+        transform: translateY(22px);
+        transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+        .reveal-section.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+</style>
+
+<div class="py-4">
+
+    <!-- KHU VỰC 1: HERO BANNER ĐIỆN ẢNH CÓ ẢNH NỀN & CHỈ SỐ -->
+    <div class="about-hero mb-5 shadow-sm">
+        <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=85"
+             alt="CINEVAULT 4K Home Theater" class="about-hero-bg"
+             onerror="this.onerror=null; this.src='@fallbackImg';" />
+
+        <div class="about-hero-overlay p-4 p-lg-5 text-white">
+            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-4">
+                <div style="max-width: 720px;">
+                    <span class="badge bg-white text-dark fw-extrabold rounded-0 px-3 py-2 mb-3" style="letter-spacing: 1.5px;">
+                        ESTABLISHED 2026 // PHYSICAL MEDIA ARCHIVE
+                    </span>
+                    <h1 class="display-5 fw-black text-uppercase mb-3" style="line-height: 1.12; letter-spacing: -0.5px;">
+                        HỆ THỐNG ĐĨA PHIM BLU-RAY 4K ULTRA HD &amp; THIẾT BỊ ĐẦU PHÁT THAM CHIẾU
+                    </h1>
+                    <p class="text-light opacity-75 mb-4" style="line-height: 1.7; font-size: 0.95rem;">
+                        CINEVAULT 4K là điểm đến chuyên biệt dành cho cộng đồng sưu tầm điện ảnh vật lý và người chơi âm thanh vòm Home Theater tại Việt Nam. Chúng tôi lưu giữ trọn vẹn trải nghiệm nguyên bản của đạo diễn qua các ấn phẩm 4K UHD (2160p), vỏ thiếc Steelbook giới hạn, bộ sưu tập Criterion Collection và thiết bị đầu phát tham chiếu chính hãng.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-controller="Products" asp-action="Index" class="btn btn-light text-dark fw-extrabold rounded-0 px-4 py-2">
+                            KHÁM PHÁ KHO ĐĨA 4K <i class="bi bi-arrow-up-right ms-1"></i>
+                        </a>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light fw-bold rounded-0 px-4 py-2">
+                            ĐẶT LỊCH NGHE THỬ SHOWROOM
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Đĩa quang xoay trang trí -->
+                <div class="d-none d-lg-flex flex-column align-items-center text-center pe-3">
+                    <div class="disc-emblem mb-2"></div>
+                    <small class="text-uppercase fw-bold opacity-75" style="font-size: 0.68rem; letter-spacing: 2px;">4K UHD // 100GB TRIPLE LAYER</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thanh 4 chỉ số nổi bật -->
+        <div class="about-stat-bar text-white">
+            <div class="row row-cols-2 row-cols-md-4 g-0 text-center">
+                <div class="col p-3 about-stat-item">
+                    <div class="fs-4 fw-black">128 Mbps</div>
+                    <small class="text-secondary text-uppercase fw-semibold" style="font-size: 0.7rem;">Bitrate 4K Nguyên Bản</small>
+                </div>
+                <div class="col p-3 about-stat-item">
+                    <div class="fs-4 fw-black">100%</div>
+                    <small class="text-secondary text-uppercase fw-semibold" style="font-size: 0.7rem;">Đĩa Gốc Nhập US / UK / JP</small>
+                </div>
+                <div class="col p-3 about-stat-item">
+                    <div class="fs-4 fw-black">3 LỚP</div>
+                    <small class="text-secondary text-uppercase fw-semibold" style="font-size: 0.7rem;">Đóng Gói Bảo Vệ Steelbook</small>
+                </div>
+                <div class="col p-3 about-stat-item">
+                    <div class="fs-4 fw-black">VIP 1%</div>
+                    <small class="text-secondary text-uppercase fw-semibold" style="font-size: 0.7rem;">Hoàn Điểm Mọi Đơn Hàng</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHU VỰC 2: 01 // CÂU CHUYỆN THƯƠNG HIỆU & BỘ SƯU TẬP VẬT LÝ -->
+    <div class="mb-5 reveal-section">
+        <div class="about-section-head">
+            <span class="about-kicker">01 // OUR PHILOSOPHY</span>
+            <h3 class="fw-black text-uppercase mb-0">VÌ SAO ĐIỆN ẢNH VẬT LÝ VẪN LÀ CHUẨN MỰC CAO NHẤT?</h3>
+        </div>
+
+        <div class="row g-4 align-items-stretch">
+            <div class="col-lg-6 d-flex flex-column justify-content-between">
+                <div class="p-4 border h-100 d-flex flex-column justify-content-between" style="background-color: var(--bw-card);">
+                    <div>
+                        <span class="badge bg-dark text-white rounded-0 mb-3">OWN THE FILM FOREVER</span>
+                        <h4 class="fw-black mb-3" style="line-height: 1.35;">
+                            Không bị nén băng thông. Không bị gỡ khỏi nền tảng. Sở hữu trọn vẹn tác phẩm điện ảnh trên kệ đĩa của riêng bạn.
+                        </h4>
+                        <p class="small text-muted mb-3" style="line-height: 1.75;">
+                            Trong kỷ nguyên phim trực tuyến, các nền tảng streaming thường nén mạnh dữ liệu hình ảnh và cắt giảm dải động âm thanh để tiết kiệm đường truyền. Điều đó khiến những cảnh tối bị bệt màu (banding) và dải âm trầm (sub-bass) mất đi uy lực vốn có của rạp chiếu.
+                        </p>
+                        <p class="small text-muted mb-4" style="line-height: 1.75;">
+                            Tại <strong>CINEVAULT 4K</strong>, mỗi chiếc đĩa 4K Ultra HD Blu-ray là một bản sao vật lý gần nhất với cuộn phim chiếu rạp (Master DCP), kết hợp hoàn hảo cùng các dòng đầu phát tham chiếu từ <strong>Panasonic</strong> và <strong>Sony</strong> để biến phòng khách của bạn thành rạp chiếu thu nhỏ.
+                        </p>
+                    </div>
+
+                    <!-- Khung so sánh Bitrate trực quan -->
+                    <div class="p-3 border" style="background-color: var(--bw-surface);">
+                        <div class="fw-extrabold small text-uppercase mb-3">
+                            <i class="bi bi-speedometer2 me-1"></i> So sánh Băng thông Hình ảnh &amp; Âm thanh thực tế
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small fw-bold mb-1">
+                                <span>Đĩa 4K UHD Blu-ray (Dolby Vision + TrueHD Atmos)</span>
+                                <span>80 – 128 Mbps</span>
+                            </div>
+                            <div class="bitrate-track">
+                                <div class="bitrate-fill-primary" style="width: 100%;"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>Nền tảng Streaming 4K trực tuyến (Nén DD+ Lossy)</span>
+                                <span>15 – 25 Mbps</span>
+                            </div>
+                            <div class="bitrate-track">
+                                <div class="bitrate-fill-secondary" style="width: 22%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột phải: Lưới ảnh nghệ thuật 3 khung -->
+            <div class="col-lg-6">
+                <div class="row g-3 h-100">
+                    <div class="col-12">
+                        <div class="story-img-frame" style="height: 245px;">
+                            <img src="https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=1000&q=80"
+                                 alt="Phòng chiếu Home Theater 4K"
+                                 onerror="this.onerror=null; this.src='@fallbackImg';" />
+                            <div class="story-img-caption">
+                                <i class="bi bi-tv me-1"></i> KHÔNG GIAN TRẢI NGHIỆM 4K HDR10+ &amp; DOLBY VISION
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="story-img-frame" style="height: 205px;">
+                            <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=700&q=80"
+                                 alt="Bộ sưu tập đĩa phim"
+                                 onerror="this.onerror=null; this.src='@fallbackImg';" />
+                            <div class="story-img-caption">ẤN PHẨM STEELBOOK &amp; BOXSET</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="story-img-frame" style="height: 205px;">
+                            <img src="https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=700&q=80"
+                                 alt="Âm thanh vòm rạp chiếu"
+                                 onerror="this.onerror=null; this.src='@fallbackImg';" />
+                            <div class="story-img-caption">ÂM THANH LOSSLESS ATMOS</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHU VỰC 3: 02 // 3 GIÁ TRỊ CỐT LÕI VỚI HÌNH ẢNH -->
+    <div class="mb-5 reveal-section">
+        <div class="about-section-head">
+            <span class="about-kicker">02 // CORE STANDARDS</span>
+            <h3 class="fw-black text-uppercase mb-0">3 TIÊU CHUẨN KHÁC BIỆT TẠI CINEVAULT 4K</h3>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="pillar-card">
+                    <div class="pillar-img-wrap">
+                        <span class="pillar-number">01 // MASTER QUALITY</span>
+                        <img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=800&q=80"
+                             alt="Chất lượng nguyên bản 4K"
+                             onerror="this.onerror=null; this.src='@fallbackImg';" />
+                    </div>
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <h5 class="fw-black text-uppercase mb-2">
+                            <i class="bi bi-disc-fill me-2"></i>Chất lượng Nguyên bản
+                        </h5>
+                        <p class="small text-muted mb-0" style="line-height: 1.65;">
+                            Đĩa 4K Ultra HD Blu-ray cung cấp dải màu 10-bit HDR10+ / Dolby Vision và âm thanh vòm không nén Dolby Atmos TrueHD / DTS-HD Master Audio nguyên gốc từ các hãng phim Universal, Warner Bros, Sony và Criterion.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="pillar-card">
+                    <div class="pillar-img-wrap">
+                        <span class="pillar-number">02 // SMART CHECK</span>
+                        <img src="https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=800&q=80"
+                             alt="Kiểm tra tương thích thiết bị 4K"
+                             onerror="this.onerror=null; this.src='@fallbackImg';" />
+                    </div>
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <h5 class="fw-black text-uppercase mb-2">
+                            <i class="bi bi-cpu-fill me-2"></i>Kiểm tra Tương thích 4K
+                        </h5>
+                        <p class="small text-muted mb-0" style="line-height: 1.65;">
+                            Hệ thống tích hợp cơ chế tự động cảnh báo ngay trong giỏ hàng khi khách hàng chọn mua đĩa chuẩn 4K UHD nhưng chưa có đầu phát 4K chuyên dụng, đồng thời gợi ý phối ghép Combo đầu phát Panasonic / Sony tối ưu.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="pillar-card">
+                    <div class="pillar-img-wrap">
+                        <span class="pillar-number">03 // VAULT PROTECTION</span>
+                        <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80"
+                             alt="Bảo vệ vỏ Steelbook và Pre-order"
+                             onerror="this.onerror=null; this.src='@fallbackImg';" />
+                    </div>
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <h5 class="fw-black text-uppercase mb-2">
+                            <i class="bi bi-box-seam-fill me-2"></i>Bảo vệ Steelbook &amp; Pre-order
+                        </h5>
+                        <p class="small text-muted mb-0" style="line-height: 1.65;">
+                            Mọi ấn phẩm vỏ thiếc Steelbook và Boxset đều được bọc hộp nhựa cứng Protector Case cùng thùng carton 3 lớp chống sốc. Cơ chế khóa tồn kho ACID Transaction đảm bảo giữ chính xác suất Đặt trước (Pre-order).
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHU VỰC 4: 03 // THƯ VIỆN KHÔNG GIAN SHOWROOM & QUY CÁCH -->
+    <div class="mb-5 reveal-section">
+        <div class="about-section-head d-flex justify-content-between align-items-end">
+            <div>
+                <span class="about-kicker">03 // SHOWROOM &amp; GALLERY</span>
+                <h3 class="fw-black text-uppercase mb-0">KHÔNG GIAN TRƯNG BÀY &amp; PHÒNG CHIẾU THỬ</h3>
+            </div>
+            <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
+                Xem địa chỉ Showroom <i class="bi bi-geo-alt ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+            <div class="col">
+                <div class="gallery-tile">
+                    <img src="https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=600&q=80"
+                         alt="Phòng chiếu thử 4K"
+                         onerror="this.onerror=null; this.src='@fallbackImg';" />
+                    <div class="gallery-caption">
+                        <span class="small fw-bold opacity-75">DEMO ROOM 01</span>
+                        <h6 class="fw-black mb-0">PHÒNG CHIẾU THỬ OLED 4K</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="gallery-tile">
+                    <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80"
+                         alt="Kệ đĩa sưu tầm"
+                         onerror="this.onerror=null; this.src='@fallbackImg';" />
+                    <div class="gallery-caption">
+                        <span class="small fw-bold opacity-75">COLLECTOR VAULT</span>
+                        <h6 class="fw-black mb-0">KỆ ĐĨA STEELBOOK GIỚI HẠN</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="gallery-tile">
+                    <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80"
+                         alt="Ấn phẩm phục chế 4K"
+                         onerror="this.onerror=null; this.src='@fallbackImg';" />
+                    <div class="gallery-caption">
+                        <span class="small fw-bold opacity-75">CRITERION ARCHIVE</span>
+                        <h6 class="fw-black mb-0">TUYỆT TÁC PHỤC CHẾ 4K</h6>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="gallery-tile">
+                    <img src="https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=600&q=80"
+                         alt="Âm thanh vòm"
+                         onerror="this.onerror=null; this.src='@fallbackImg';" />
+                    <div class="gallery-caption">
+                        <span class="small fw-bold opacity-75">AUDIO CALIBRATION</span>
+                        <h6 class="fw-black mb-0">PHỐI GHÉP ĐẦU PHÁT &amp; AMPLI</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHU VỰC 5: 04 // CHÍNH SÁCH DỊCH VỤ & ĐẶC QUYỀN VIP -->
+    <div class="border p-4 p-lg-5 mb-5 reveal-section" style="background-color: var(--bw-surface);">
+        <div class="about-section-head">
+            <span class="about-kicker">04 // POLICIES &amp; MEMBERSHIP</span>
+            <h4 class="fw-black text-uppercase mb-0">
+                <i class="bi bi-shield-check me-2"></i>CHÍNH SÁCH DỊCH VỤ &amp; KHÁCH HÀNG THÂN THIẾT VIP
+            </h4>
+        </div>
+
+        <div class="row g-4 small">
+            <div class="col-md-6">
+                <div class="p-3 border h-100" style="background-color: var(--bw-card);">
+                    <div class="fw-black text-uppercase mb-2"><i class="bi bi-gem me-2"></i>Tích lũy điểm thưởng VIP (1%)</div>
+                    <p class="text-muted mb-0" style="line-height: 1.65;">
+                        Mọi đơn hàng hoàn tất đều được hệ thống tự động cộng <strong>1% giá trị thanh toán</strong> vào Ví điểm VIP. Bạn có thể quy đổi và khấu trừ trực tiếp ngay ở bước thanh toán cho các lần mua tiếp theo.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border h-100" style="background-color: var(--bw-card);">
+                    <div class="fw-black text-uppercase mb-2"><i class="bi bi-calendar-check me-2"></i>Chính sách Đặt trước (Pre-order)</div>
+                    <p class="text-muted mb-0" style="line-height: 1.65;">
+                        Giữ cố định mức giá niêm yết cho các ấn phẩm Steelbook / Collector's Edition sắp phát hành và ưu tiên xuất kho ngay trong ngày hàng về tại Showroom.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border h-100" style="background-color: var(--bw-card);">
+                    <div class="fw-black text-uppercase mb-2"><i class="bi bi-tools me-2"></i>Bảo hành Thiết bị Đầu phát 24 tháng</div>
+                    <p class="text-muted mb-0" style="line-height: 1.65;">
+                        Áp dụng chế độ bảo hành chính hãng 24 tháng đối với toàn bộ dòng đầu phát 4K Ultra HD Blu-ray Panasonic và Sony, kèm hỗ trợ cân chỉnh xuất tín hiệu HDMI Dolby Vision / Bitstream.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border h-100" style="background-color: var(--bw-card);">
+                    <div class="fw-black text-uppercase mb-2"><i class="bi bi-arrow-repeat me-2"></i>Cam kết Đổi mới Đĩa quang 1-1</div>
+                    <p class="text-muted mb-0" style="line-height: 1.65;">
+                        Hỗ trợ đổi mới miễn phí trong vòng 7 ngày nếu đĩa phát sinh lỗi đọc dữ liệu từ nhà sản xuất hoặc vỏ hộp Steelbook bị cấn móp trong quá trình vận chuyển.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHU VỰC 6: BANNER KÊU GỌI HÀNH ĐỘNG CUỐI TRANG -->
+    <div class="border border-dark p-4 p-lg-5 text-white d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-4 reveal-section" style="background-color: #09090b;">
+        <div>
+            <span class="badge bg-white text-dark fw-extrabold rounded-0 mb-2">READY FOR 4K CINEMA?</span>
+            <h3 class="fw-black text-uppercase mb-1">BẮT ĐẦU BỘ SƯU TẬP ĐIỆN ẢNH 4K CỦA BẠN NGAY HÔM NAY</h3>
+            <p class="small text-secondary mb-0">
+                Nhập mã <strong class="text-white">BLURAY4K</strong> để giảm ngay 200.000đ cho đơn hàng từ 500.000đ hoặc liên hệ đội ngũ kỹ thuật để được tư vấn phối ghép.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 text-nowrap">
+            <a asp-controller="Products" asp-action="Index" class="btn btn-light text-dark rounded-0 px-4 py-2 fw-extrabold">
+                XEM TẤT CẢ SẢN PHẨM
+            </a>
+            <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light rounded-0 px-4 py-2 fw-bold">
+                LIÊN HỆ TƯ VẤN
+            </a>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        (function() {
+            const sections = document.querySelectorAll('.reveal-section');
+            if ('IntersectionObserver' in window) {
+                const observer = new IntersectionObserver(function(entries) {
+                    entries.forEach(function(entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12 });
+
+                sections.forEach(function(sec) {
+                    observer.observe(sec);
+                });
+            } else {
+                sections.forEach(function(sec) {
+                    sec.classList.add('is-visible');
+                });
+            }
+        })();
+    </script>
+}
