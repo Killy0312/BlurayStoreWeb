@@ -1,6 +1,16 @@
 ﻿@model BlurayStoreWeb.Models.Order
 @{
     ViewData["Title"] = "Hóa đơn điện tử " + Model.OrderCode;
+
+    string statusLabel = Model.OrderStatus switch
+    {
+        "Pending" => "Đã đặt (Chờ duyệt)",
+        "Approved" or "Paid" => "Đã duyệt đơn",
+        "Shipping" => "Đang giao hàng",
+        "Delivered" or "Completed" => "Đã giao thành công",
+        "Cancelled" => "Đã hủy",
+        _ => Model.OrderStatus
+    };
 }
 
 <div class="py-4">
@@ -15,12 +25,12 @@
         <div class="d-flex flex-wrap justify-content-between align-items-start border-bottom border-2 pb-3 mb-4">
             <div>
                 <h3 class="fw-black text-uppercase mb-1">HÓA ĐƠN ĐIỆN TỬ</h3>
-                <div class="small text-muted">Mã đơn hàng: <strong class="text-dark">@Model.OrderCode</strong></div>
+                <div class="small text-muted">Mã đơn hàng: <strong style="color: var(--bw-text);">@Model.OrderCode</strong></div>
                 <div class="small text-muted">Ngày lập: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
             </div>
             <div class="text-md-end mt-2 mt-md-0">
                 <span class="badge bg-dark text-white rounded-0 px-3 py-2 text-uppercase">
-                    Trạng thái: @Model.OrderStatus
+                    Trạng thái: @statusLabel
                 </span>
                 <div class="small fw-bold mt-1">Thanh toán: @Model.PaymentMethod</div>
             </div>
@@ -28,10 +38,10 @@
 
         <div class="row g-3 mb-4 small">
             <div class="col-md-6">
-                <div class="fw-bold text-uppercase mb-1">Thông tin Khách hàng:</div>
-                <div>Họ tên: <strong>@Model.User.FullName</strong></div>
+                <div class="fw-bold text-uppercase mb-1">Thông tin Giao hàng:</div>
+                <div>Tài khoản đặt: <strong>@Model.User.FullName</strong></div>
                 <div>Điện thoại: @Model.ContactPhone</div>
-                <div>Địa chỉ: @Model.ShippingAddress</div>
+                <div>@Model.ShippingAddress</div>
             </div>
             <div class="col-md-6 text-md-end">
                 <div class="fw-bold text-uppercase mb-1">Đơn vị vận chuyển:</div>
@@ -77,7 +87,7 @@
                 </div>
                 <div class="d-flex justify-content-between small mb-1">
                     <span>Phí vận chuyển:</span>
-                    <span>@Model.ShippingFee.ToString("N0") đ</span>
+                    <span>@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0") + " đ")</span>
                 </div>
                 @if (Model.CouponDiscount > 0)
                 {
@@ -103,19 +113,25 @@
         @if (Model.PaymentMethod != "COD")
         {
             <div class="border p-3 mb-4 text-center" style="background-color: var(--bw-surface);">
-                <div class="fw-bold small mb-2">MÃ THANH TOÁN ĐIỆN TỬ (@Model.PaymentMethod)</div>
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=@Model.OrderCode-@Model.TotalAmount" alt="VietQR" class="border p-1 bg-white mb-2" />
-                <div class="small text-muted">Giao dịch đã được ghi nhận qua cổng thanh toán @Model.PaymentMethod.</div>
+                <div class="fw-bold small mb-2">XÁC NHẬN THANH TOÁN ĐIỆN TỬ (@Model.PaymentMethod)</div>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=@Model.PaymentMethod-@Model.OrderCode-@Model.TotalAmount"
+                     alt="QR Thanh toán" class="border p-1 bg-white mb-2" />
+                <div class="small text-muted">Giao dịch đã được hệ thống ghi nhận qua @Model.PaymentMethod.</div>
             </div>
         }
 
-        <div class="d-flex justify-content-between">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
             <button onclick="window.print()" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
                 <i class="bi bi-printer me-1"></i> In hóa đơn
             </button>
-            <a asp-controller="Home" asp-action="Index" class="btn btn-dark btn-sm rounded-0 fw-bold px-4">
-                Về Trang chủ
-            </a>
+            <div class="d-flex gap-2">
+                <a asp-controller="Order" asp-action="MyOrders" class="btn btn-outline-dark btn-sm rounded-0 fw-bold px-3">
+                    Xem lịch sử đơn hàng
+                </a>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-dark btn-sm rounded-0 fw-bold px-4">
+                    Về Trang chủ
+                </a>
+            </div>
         </div>
     </div>
 </div>

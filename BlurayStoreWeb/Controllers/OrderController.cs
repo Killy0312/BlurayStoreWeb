@@ -25,11 +25,10 @@ namespace BlurayStoreWeb.Controllers
             return JsonSerializer.Deserialize<List<CartSessionItem>>(json) ?? new List<CartSessionItem>();
         }
 
-        // 1. MỞ TRANG THANH TOÁN (KIỂM TRA ĐĂNG NHẬP & SỐ LƯỢNG > 0)
+        // 1. Mở trang Thanh toán
         [HttpGet]
         public async Task<IActionResult> Checkout()
         {
-            // Chặn thanh toán nếu chưa đăng nhập / đăng ký tài khoản
             var userId = HttpContext.Session.GetInt32("UserId");
             if (!userId.HasValue)
             {
@@ -38,8 +37,6 @@ namespace BlurayStoreWeb.Controllers
             }
 
             var cart = GetCartFromSession();
-
-            // Chặn thanh toán nếu giỏ hàng trống hoặc có sản phẩm số lượng bằng 0
             if (!cart.Any() || cart.Any(c => c.Quantity <= 0) || cart.Sum(c => c.Quantity) <= 0)
             {
                 TempData["CartError"] = "Không thể thanh toán khi giỏ hàng trống hoặc có sản phẩm số lượng bằng 0!";
@@ -50,24 +47,40 @@ namespace BlurayStoreWeb.Controllers
             if (user == null)
                 return RedirectToAction("Login", "Account");
 
+            // Tự động tách Họ và Tên từ FullName để điền sẵn
+            string fullName = (user.FullName ?? "").Trim();
+            string defaultLastName = "";
+            string defaultFirstName = fullName;
+            int lastSpace = fullName.LastIndexOf(' ');
+            if (lastSpace > 0)
+            {
+                defaultLastName = fullName.Substring(0, lastSpace).Trim();
+                defaultFirstName = fullName.Substring(lastSpace + 1).Trim();
+            }
+
             decimal subTotal = cart.Sum(c => c.LineTotal);
-            decimal vatAmount = Math.Round(subTotal * 0.10m, 0); // Thuế VAT 10%
-            decimal shippingFee = subTotal >= 2000000 ? 0 : 30000; // Miễn phí ship đơn từ 2 triệu
+            decimal vatAmount = Math.Round(subTotal * 0.10m, 0);
+            decimal shippingFee = subTotal >= 2000000 ? 0 : 30000;
 
             ViewBag.User = user;
+            ViewBag.DefaultLastName = defaultLastName;
+            ViewBag.DefaultFirstName = defaultFirstName;
             ViewBag.SubTotal = subTotal;
             ViewBag.VatAmount = vatAmount;
             ViewBag.ShippingFee = shippingFee;
             ViewBag.GrandTotal = subTotal + vatAmount + shippingFee;
+            ViewBag.PreviewTransferCode = $"CV4K{DateTime.Now:MMddHHmm}";
 
             return View(cart);
         }
 
-        // 2. XÁC NHẬN ĐẶT HÀNG, KHÓA TỒN KHO TRANSACTION & XUẤT HÓA ĐƠN (UC_BH_01)
+        // 2. Xác nhận Thanh toán & Lưu đơn hàng vào SQL Server
         [HttpPost]
         public async Task<IActionResult> Checkout(
-            string shippingAddress,
+            string lastName,
+            string firstName,
             string contactPhone,
+            string shippingAddress,
             string shippingCarrier,
             string paymentMethod,
             string? couponCode,
@@ -87,7 +100,6 @@ namespace BlurayStoreWeb.Controllers
                 return RedirectToAction("Index", "Cart");
             }
 
-            // Mở Transaction khóa dữ liệu chống bán vượt tồn kho (FR-05, NFR-02)
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
@@ -96,18 +108,16 @@ namespace BlurayStoreWeb.Controllers
 
                 decimal subTotal = 0;
 
-                // Kiểm tra tồn kho thực tế từng sản phẩm (Luồng ngoại lệ 2a - Out of Stock)
                 foreach (var item in cart)
                 {
                     var product = await _context.Products.FirstOrDefaultAsync(p => p.ProductId == item.ProductId);
                     if (product == null || product.StockQuantity < item.Quantity)
                     {
                         await transaction.RollbackAsync();
-                        TempData["CartError"] = $"Sản phẩm [{item.ProductName}] hiện không đủ số lượng tồn kho (Còn {product?.StockQuantity ?? 0}).";
+                        TempData["CartError"] = $"Sản phẩm [{item.ProductName}] không đủ tồn kho (Còn {product?.StockQuantity ?? 0}).";
                         return RedirectToAction("Index", "Cart");
                     }
 
-                    // Trừ tồn kho tức thời (FR-05)
                     product.StockQuantity -= item.Quantity;
                     subTotal += product.Price * item.Quantity;
                 }
@@ -116,7 +126,6 @@ namespace BlurayStoreWeb.Controllers
                 decimal shippingFee = subTotal >= 2000000 ? 0 : 30000;
                 decimal couponDiscount = 0;
 
-                // Luồng thay thế 4a: Áp dụng mã Coupon
                 if (!string.IsNullOrWhiteSpace(couponCode))
                 {
                     string code = couponCode.Trim().ToUpper();
@@ -130,7 +139,6 @@ namespace BlurayStoreWeb.Controllers
                 decimal beforeVipTotal = Math.Max(0, subTotal + vatAmount + shippingFee - couponDiscount);
                 decimal vipPointsUsed = 0;
 
-                // Luồng thay thế 4a: Khấu trừ điểm tích lũy VIP
                 if (useVipPoints && user.VipPoints > 0)
                 {
                     vipPointsUsed = Math.Min(user.VipPoints, beforeVipTotal);
@@ -138,14 +146,17 @@ namespace BlurayStoreWeb.Controllers
                 }
 
                 decimal totalAmount = Math.Max(0, beforeVipTotal - vipPointsUsed);
+                string receiverFullName = $"{lastName?.Trim()} {firstName?.Trim()}".Trim();
+                string fullShippingInfo = string.IsNullOrEmpty(receiverFullName)
+                    ? shippingAddress.Trim()
+                    : $"Người nhận: {receiverFullName} | Địa chỉ: {shippingAddress.Trim()}";
 
-                // Tạo đơn hàng mới
                 var order = new Order
                 {
                     OrderCode = $"ORD-{DateTime.Now:yyyyMMdd}-{new Random().Next(1000, 9999)}",
                     UserId = user.UserId,
-                    ShippingAddress = shippingAddress,
-                    ContactPhone = contactPhone,
+                    ShippingAddress = fullShippingInfo,
+                    ContactPhone = contactPhone.Trim(),
                     ShippingCarrier = shippingCarrier,
                     SubTotal = subTotal,
                     VatAmount = vatAmount,
@@ -154,14 +165,14 @@ namespace BlurayStoreWeb.Controllers
                     VipPointsUsed = vipPointsUsed,
                     TotalAmount = totalAmount,
                     PaymentMethod = paymentMethod,
-                    OrderStatus = paymentMethod == "COD" ? "Pending" : "Paid",
+                    // COD -> Đã đặt (chờ duyệt); Vietcombank / MoMo -> Đã thanh toán & duyệt
+                    OrderStatus = paymentMethod == "COD" ? "Pending" : "Approved",
                     CreatedAt = DateTime.Now
                 };
 
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
-                // Lưu chi tiết đơn hàng
                 foreach (var item in cart)
                 {
                     _context.OrderDetails.Add(new OrderDetail
@@ -173,11 +184,9 @@ namespace BlurayStoreWeb.Controllers
                     });
                 }
 
-                // Tích lũy 1% điểm thưởng VIP cho đơn hàng mới (FR-10)
                 decimal earnedVip = Math.Round(totalAmount * 0.01m, 0);
                 user.VipPoints += earnedVip;
 
-                // Ghi nhật ký kiểm toán hệ thống (NFR-03)
                 _context.SystemAuditLogs.Add(new SystemAuditLog
                 {
                     UserId = user.UserId,
@@ -188,7 +197,6 @@ namespace BlurayStoreWeb.Controllers
                     CreatedAt = DateTime.Now
                 });
 
-                // Xóa giỏ hàng trong CSDL và Session
                 var dbCart = await _context.CartItems.Where(c => c.UserId == user.UserId).ToListAsync();
                 _context.CartItems.RemoveRange(dbCart);
                 HttpContext.Session.Remove(CartSessionKey);
@@ -196,18 +204,18 @@ namespace BlurayStoreWeb.Controllers
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
-                TempData["OrderSuccess"] = $"Đặt hàng thành công! Bạn được tích lũy thêm +{earnedVip:N0} điểm VIP.";
+                TempData["OrderSuccess"] = $"Thanh toán & đặt hàng thành công! Mã đơn {order.OrderCode}. Bạn được tích lũy thêm +{earnedVip:N0} điểm VIP.";
                 return RedirectToAction("Invoice", new { id = order.OrderId });
             }
             catch
             {
                 await transaction.RollbackAsync();
-                TempData["CartError"] = "Có lỗi xảy ra trong quá trình xử lý giao dịch. Dữ liệu đã được hoàn tác an toàn.";
+                TempData["CartError"] = "Có lỗi xảy ra khi xử lý đơn hàng. Dữ liệu đã được hoàn tác an toàn.";
                 return RedirectToAction("Index", "Cart");
             }
         }
 
-        // 3. TRANG XUẤT HÓA ĐƠN ĐIỆN TỬ CHI TIẾT (UC_BH_01 - BƯỚC 8)
+        // 3. Trang Hóa đơn chi tiết sau khi thanh toán thành công
         public async Task<IActionResult> Invoice(int id)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
@@ -224,6 +232,84 @@ namespace BlurayStoreWeb.Controllers
             if (order == null) return NotFound();
 
             return View(order);
+        }
+
+        // 4. Trang Lịch sử đơn hàng & Tình trạng giao hàng của khách đã đăng nhập
+        public async Task<IActionResult> MyOrders(string? status)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (!userId.HasValue)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập để xem lịch sử đơn hàng của bạn.";
+                return RedirectToAction("Login", "Account");
+            }
+
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId.Value);
+            var query = _context.Orders
+                .Include(o => o.OrderDetails)
+                    .ThenInclude(od => od.Product)
+                .Where(o => o.UserId == userId.Value)
+                .AsNoTracking()
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                if (status == "Approved")
+                    query = query.Where(o => o.OrderStatus == "Approved" || o.OrderStatus == "Paid");
+                else
+                    query = query.Where(o => o.OrderStatus == status);
+            }
+
+            var orders = await query.OrderByDescending(o => o.CreatedAt).ToListAsync();
+
+            ViewBag.User = user;
+            ViewBag.CurrentStatus = status;
+            return View(orders);
+        }
+
+        // 5. Hủy đơn hàng khi vẫn ở trạng thái Đã đặt (Pending) và hoàn tồn kho
+        [HttpPost]
+        public async Task<IActionResult> CancelOrder(int id)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (!userId.HasValue)
+                return RedirectToAction("Login", "Account");
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var order = await _context.Orders
+                    .Include(o => o.OrderDetails)
+                    .FirstOrDefaultAsync(o => o.OrderId == id && o.UserId == userId.Value);
+
+                if (order == null || order.OrderStatus != "Pending")
+                {
+                    TempData["CartError"] = "Chỉ có thể hủy đơn hàng khi đơn đang ở trạng thái Đã đặt (chờ duyệt).";
+                    return RedirectToAction("MyOrders");
+                }
+
+                order.OrderStatus = "Cancelled";
+
+                // Hoàn trả lại số lượng tồn kho
+                foreach (var detail in order.OrderDetails)
+                {
+                    var product = await _context.Products.FirstOrDefaultAsync(p => p.ProductId == detail.ProductId);
+                    if (product != null)
+                        product.StockQuantity += detail.Quantity;
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                TempData["CartSuccess"] = $"Đã hủy thành công đơn hàng {order.OrderCode}.";
+                return RedirectToAction("MyOrders");
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                TempData["CartError"] = "Không thể hủy đơn hàng lúc này. Vui lòng thử lại.";
+                return RedirectToAction("MyOrders");
+            }
         }
     }
 }

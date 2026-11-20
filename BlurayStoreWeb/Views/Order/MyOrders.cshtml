@@ -1,0 +1,247 @@
+﻿@model List<BlurayStoreWeb.Models.Order>
+@{
+    ViewData["Title"] = "Lịch sử & Tình trạng Đơn hàng";
+    var user = ViewBag.User as BlurayStoreWeb.Models.User;
+    string currentStatus = ViewBag.CurrentStatus ?? "";
+    string fallbackCover = "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=200&q=80";
+}
+
+<style>
+    .order-stepper {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        margin: 16px 0 8px 0;
+    }
+
+        .order-stepper::before {
+            content: "";
+            position: absolute;
+            top: 14px;
+            left: 10%;
+            right: 10%;
+            height: 2px;
+            background-color: var(--bw-border);
+            z-index: 1;
+        }
+
+    .step-node {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        flex: 1;
+    }
+
+    .step-circle {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background-color: var(--bw-card);
+        border: 2px solid var(--bw-border);
+        color: var(--bw-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        font-weight: 800;
+        margin-bottom: 6px;
+    }
+
+    .step-node.completed .step-circle {
+        background-color: var(--bw-text);
+        border-color: var(--bw-text);
+        color: var(--bw-bg);
+    }
+
+    .step-label {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--bw-muted);
+    }
+
+    .step-node.completed .step-label {
+        color: var(--bw-text);
+    }
+</style>
+
+<div class="py-4">
+    <!-- Thông tin tài khoản & Ví điểm VIP -->
+    <div class="border border-dark p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: #09090b; color: #ffffff;">
+        <div>
+            <span class="badge bg-white text-dark rounded-0 fw-extrabold mb-2">MEMBER ORDER HISTORY</span>
+            <h3 class="fw-black text-uppercase mb-1">Đơn hàng của @user?.FullName</h3>
+            <div class="small text-secondary">Email: @user?.Email | SĐT: @(user?.Phone ?? "Chưa cập nhật")</div>
+        </div>
+        <div class="d-flex gap-3 text-center">
+            <div class="border border-secondary px-4 py-2">
+                <div class="fs-4 fw-black">@Model.Count</div>
+                <small class="text-secondary text-uppercase" style="font-size: 0.68rem;">Tổng đơn hàng</small>
+            </div>
+            <div class="border border-secondary px-4 py-2">
+                <div class="fs-4 fw-black">@((user?.VipPoints ?? 0).ToString("N0")) đ</div>
+                <small class="text-secondary text-uppercase" style="font-size: 0.68rem;">Ví điểm VIP (1%)</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bộ lọc theo trạng thái đơn hàng -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a asp-action="MyOrders" class="btn btn-sm rounded-0 fw-bold @(string.IsNullOrEmpty(currentStatus) ? "btn-dark" : "btn-outline-dark")">
+            Tất cả đơn hàng
+        </a>
+        <a asp-action="MyOrders" asp-route-status="Pending" class="btn btn-sm rounded-0 fw-bold @(currentStatus == "Pending" ? "btn-dark" : "btn-outline-dark")">
+            Đã đặt (Chờ duyệt)
+        </a>
+        <a asp-action="MyOrders" asp-route-status="Approved" class="btn btn-sm rounded-0 fw-bold @(currentStatus == "Approved" ? "btn-dark" : "btn-outline-dark")">
+            Đã duyệt
+        </a>
+        <a asp-action="MyOrders" asp-route-status="Shipping" class="btn btn-sm rounded-0 fw-bold @(currentStatus == "Shipping" ? "btn-dark" : "btn-outline-dark")">
+            Đang giao
+        </a>
+        <a asp-action="MyOrders" asp-route-status="Delivered" class="btn btn-sm rounded-0 fw-bold @(currentStatus == "Delivered" ? "btn-dark" : "btn-outline-dark")">
+            Đã giao thành công
+        </a>
+        <a asp-action="MyOrders" asp-route-status="Cancelled" class="btn btn-sm rounded-0 fw-bold @(currentStatus == "Cancelled" ? "btn-dark" : "btn-outline-dark")">
+            Đã hủy
+        </a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="border p-5 text-center" style="background-color: var(--bw-card);">
+            <i class="bi bi-receipt-cutoff display-3 text-muted"></i>
+            <h5 class="fw-bold mt-3">Chưa có đơn hàng nào trong mục này</h5>
+            <p class="small text-muted mb-4">Hãy chọn những bộ phim 4K UHD yêu thích và đặt hàng để theo dõi hành trình giao nhận tại đây.</p>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-dark rounded-0 px-4 py-2 fw-bold">
+                KHÁM PHÁ SẢN PHẨM NGAY
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-4">
+            @foreach (var order in Model)
+            {
+                int stepLevel = order.OrderStatus switch
+                {
+                    "Pending" => 1,
+                    "Approved" or "Paid" => 2,
+                    "Shipping" => 3,
+                    "Delivered" or "Completed" => 4,
+                    _ => 0
+                };
+
+                string statusLabel = order.OrderStatus switch
+                {
+                    "Pending" => "Đã đặt (Chờ duyệt)",
+                    "Approved" or "Paid" => "Đã duyệt đơn",
+                    "Shipping" => "Đang giao hàng",
+                    "Delivered" or "Completed" => "Đã giao thành công",
+                    "Cancelled" => "Đã hủy",
+                    _ => order.OrderStatus
+                };
+
+                string badgeClass = order.OrderStatus switch
+                {
+                    "Delivered" or "Completed" => "bg-success text-white",
+                    "Shipping" => "bg-info text-dark",
+                    "Approved" or "Paid" => "bg-dark text-white",
+                    "Cancelled" => "bg-danger text-white",
+                    _ => "bg-warning text-dark"
+                };
+
+                <div class="border" style="background-color: var(--bw-card);">
+                    <!-- Đầu thẻ đơn hàng -->
+                    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="background-color: var(--bw-surface);">
+                        <div class="d-flex flex-wrap align-items-center gap-3 small">
+                            <span class="fw-black fs-6">@order.OrderCode</span>
+                            <span class="text-muted"><i class="bi bi-clock me-1"></i>@order.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                            <span class="badge border border-dark rounded-0" style="color: var(--bw-text);">@order.PaymentMethod</span>
+                        </div>
+                        <span class="badge @badgeClass rounded-0 px-3 py-2 fw-bold text-uppercase">
+                            @statusLabel
+                        </span>
+                    </div>
+
+                    <div class="p-3 p-md-4">
+                        <!-- Thanh tiến trình 4 trạng thái -->
+                        @if (order.OrderStatus != "Cancelled")
+                        {
+                            <div class="order-stepper mb-4">
+                                <div class="step-node @(stepLevel >= 1 ? "completed" : "")">
+                                    <div class="step-circle"><i class="bi bi-bag-check"></i></div>
+                                    <div class="step-label">1. Đã đặt</div>
+                                </div>
+                                <div class="step-node @(stepLevel >= 2 ? "completed" : "")">
+                                    <div class="step-circle"><i class="bi bi-patch-check"></i></div>
+                                    <div class="step-label">2. Đã duyệt</div>
+                                </div>
+                                <div class="step-node @(stepLevel >= 3 ? "completed" : "")">
+                                    <div class="step-circle"><i class="bi bi-truck"></i></div>
+                                    <div class="step-label">3. Đang giao</div>
+                                </div>
+                                <div class="step-node @(stepLevel >= 4 ? "completed" : "")">
+                                    <div class="step-circle"><i class="bi bi-house-check"></i></div>
+                                    <div class="step-label">4. Đã giao</div>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-danger rounded-0 small py-2 mb-3">
+                                <i class="bi bi-x-circle-fill me-1"></i> Đơn hàng này đã bị hủy và số lượng sản phẩm đã được hoàn về kho.
+                            </div>
+                        }
+
+                        <!-- Danh sách sản phẩm trong đơn -->
+                        <div class="d-flex flex-column gap-2 mb-3">
+                            @foreach (var item in order.OrderDetails)
+                            {
+                                <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="@(string.IsNullOrEmpty(item.Product?.ImageUrl) ? fallbackCover : item.Product.ImageUrl)"
+                                             style="width: 44px; height: 60px; object-fit: cover;" class="border"
+                                             onerror="this.onerror=null; this.src='@fallbackCover';" />
+                                        <div>
+                                            <div class="fw-bold">@item.Product?.ProductName</div>
+                                            <div class="text-muted">Số lượng: @item.Quantity &times; @item.UnitPrice.ToString("N0") đ</div>
+                                        </div>
+                                    </div>
+                                    <div class="fw-black text-nowrap">@((item.Quantity * item.UnitPrice).ToString("N0")) đ</div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Thông tin nhận hàng, tổng tiền & nút thao tác -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 pt-2">
+                            <div class="small text-muted">
+                                <div><i class="bi bi-geo-alt me-1"></i>@order.ShippingAddress</div>
+                                <div><i class="bi bi-telephone me-1"></i>SĐT: @order.ContactPhone | Vận chuyển: @order.ShippingCarrier</div>
+                            </div>
+
+                            <div class="text-md-end">
+                                <div class="small text-muted">Tổng thanh toán:</div>
+                                <div class="fs-4 fw-black mb-2">@order.TotalAmount.ToString("N0") đ</div>
+
+                                <div class="d-flex flex-wrap justify-content-md-end gap-2">
+                                    @if (order.OrderStatus == "Pending")
+                                    {
+                                        <form method="post" asp-action="CancelOrder" asp-route-id="@order.OrderId" class="d-inline"
+                                              onsubmit="return confirm('Bạn có chắc muốn hủy đơn hàng này không?');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-0 fw-bold">
+                                                Hủy đơn
+                                            </button>
+                                        </form>
+                                    }
+                                    <a asp-action="Invoice" asp-route-id="@order.OrderId" class="btn btn-dark btn-sm rounded-0 fw-bold px-3">
+                                        Xem hóa đơn chi tiết &raquo;
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

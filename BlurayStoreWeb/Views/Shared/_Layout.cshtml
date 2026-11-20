@@ -101,6 +101,60 @@
                     color: #000000 !important;
                 }
 
+        /* Mega Menu xổ xuống khi rê chuột vào Tất cả sản phẩm */
+        .mega-dropdown {
+            position: relative;
+        }
+
+        .mega-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 680px;
+            max-width: calc(100vw - 32px);
+            background-color: var(--bw-card);
+            color: var(--bw-text);
+            border: 1px solid var(--bw-border);
+            border-top: 2px solid var(--bw-text);
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.25);
+            z-index: 1050;
+            padding: 20px;
+        }
+
+        .mega-dropdown:hover .mega-dropdown-menu {
+            display: block;
+        }
+
+        .mega-dropdown-title {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--bw-muted);
+            border-bottom: 1px solid var(--bw-border);
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+        }
+
+        .mega-dropdown-link {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--bw-text);
+            text-decoration: none;
+            transition: background-color 0.15s ease, padding-left 0.15s ease;
+        }
+
+            .mega-dropdown-link:hover {
+                background-color: var(--bw-surface);
+                color: var(--bw-text);
+                padding-left: 12px;
+            }
+
         .footer-bw {
             background-color: #09090b;
             color: #a1a1aa;
@@ -132,7 +186,7 @@
         <div class="container d-flex justify-content-between align-items-center">
             <div>
                 <span class="badge bg-white text-dark fw-extrabold me-2 rounded-0">4K MASTER</span>
-                <span>CHUYÊN TRANG ĐĨA PHIM BLU-RAY 4K ULTRA HD, STEELBOOK GIỚI HẠN & ĐẦU PHÁT CAO CẤP</span>
+                <span>CHUYÊN TRANG ĐĨA PHIM BLU-RAY 4K ULTRA HD, STEELBOOK GIỚI HẠN &amp; ĐẦU PHÁT CAO CẤP</span>
             </div>
             <div class="d-none d-md-flex align-items-center gap-3 text-nowrap">
                 <span><i class="bi bi-award me-1"></i>Tích lũy 1% điểm VIP</span>
@@ -155,7 +209,7 @@
                             </div>
                             <div>
                                 <span class="fw-black fs-4 text-white d-block lh-1" style="letter-spacing: 1.5px;">CINEVAULT</span>
-                                <small class="text-secondary fw-semibold" style="font-size: 0.65rem; letter-spacing: 2px;">4K BLU-RAY & PLAYERS</small>
+                                <small class="text-secondary fw-semibold" style="font-size: 0.65rem; letter-spacing: 2px;">4K BLU-RAY &amp; PLAYERS</small>
                             </div>
                         </a>
                     </div>
@@ -163,7 +217,7 @@
                     <!-- Thanh tìm kiếm co giãn ở giữa -->
                     <div class="col-lg col-md-8">
                         <form method="get" asp-controller="Products" asp-action="Index" class="input-group">
-                            <select name="productType" class="form-select bg-light text-dark fw-bold border-0 rounded-0" style="max-width: 130px; font-size: 0.84rem;">
+                            <select name="productType" class="form-select bg-light text-dark fw-bold border-0 rounded-0" style="max-width: 125px; font-size: 0.84rem;">
                                 <option value="">Tất cả</option>
                                 <option value="Disc">Đĩa Blu-ray</option>
                                 <option value="Player">Đầu phát 4K</option>
@@ -177,11 +231,11 @@
 
                     <!-- Cụm nút chức năng nằm ngang trên một hàng -->
                     <div class="col-lg-auto col-12 d-flex justify-content-lg-end align-items-center gap-2 flex-nowrap">
-                        <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm px-3 py-1 rounded-0 text-nowrap fw-semibold">
+                        <button type="button" id="themeToggleBtn" class="btn btn-outline-light btn-sm px-2 py-1 rounded-0 text-nowrap fw-semibold">
                             <span id="themeText">Nền Tối</span>
                         </button>
 
-                        <a class="btn btn-outline-light btn-sm px-3 py-1 rounded-0 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" asp-controller="Cart" asp-action="Index">
+                        <a class="btn btn-outline-light btn-sm px-2 py-1 rounded-0 fw-semibold text-nowrap d-inline-flex align-items-center gap-1" asp-controller="Cart" asp-action="Index">
                             <i class="bi bi-bag-check-fill"></i>
                             <span>Giỏ hàng</span>
                             <span id="headerCartBadge" class="badge bg-white text-dark fw-extrabold rounded-0 ms-1">@cartCount</span>
@@ -189,7 +243,10 @@
 
                         @if (userId != null)
                         {
-                            <span class="badge bg-white text-dark py-2 px-2 rounded-0 fw-bold text-nowrap">
+                            <a class="btn btn-light btn-sm fw-bold text-dark rounded-0 px-2 py-1 text-nowrap" asp-controller="Order" asp-action="MyOrders" title="Xem lịch sử và tình trạng đơn hàng">
+                                <i class="bi bi-receipt me-1"></i>Đơn hàng
+                            </a>
+                            <span class="badge bg-secondary text-white py-2 px-2 rounded-0 fw-bold text-nowrap">
                                 <i class="bi bi-person-fill"></i> @fullName
                             </span>
                             <a class="btn btn-danger btn-sm rounded-0 text-nowrap" asp-controller="Account" asp-action="Logout" title="Đăng xuất">
@@ -215,9 +272,86 @@
             <div class="container">
                 <div class="navbar-nav d-flex flex-row flex-wrap w-100 justify-content-between">
                     <div class="d-flex flex-wrap">
-                        <a class="nav-link nav-link-featured text-nowrap" asp-controller="Products" asp-action="Index">
-                            <i class="bi bi-grid-fill me-1"></i> TẤT CẢ SẢN PHẨM
-                        </a>
+                        <!-- Nút Tất cả sản phẩm kèm Mega Menu xổ xuống khi hover -->
+                        <div class="mega-dropdown">
+                            <a class="nav-link nav-link-featured text-nowrap d-flex align-items-center gap-1" asp-controller="Products" asp-action="Index">
+                                <i class="bi bi-grid-fill"></i>
+                                <span>TẤT CẢ SẢN PHẨM</span>
+                                <i class="bi bi-chevron-down ms-1" style="font-size: 0.7rem;"></i>
+                            </a>
+
+                            <div class="mega-dropdown-menu">
+                                <div class="row g-4">
+                                    <!-- Cột 1: Định dạng đĩa & Thiết bị -->
+                                    <div class="col-md-4">
+                                        <div class="mega-dropdown-title">Định dạng &amp; Phiên bản</div>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index">
+                                            <span>Toàn bộ danh mục</span>
+                                            <i class="bi bi-arrow-right-short"></i>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-productType="Disc" asp-route-resolution="4K UHD">
+                                            <span>Đĩa 4K Ultra HD (2160p)</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-productType="Disc" asp-route-resolution="1080p">
+                                            <span>Đĩa Blu-ray 1080p</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-packagingType="Steelbook">
+                                            <span>Vỏ thiếc Steelbook</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-packagingType="Boxset">
+                                            <span>Boxset &amp; Criterion</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-packagingType="Collector's Edition">
+                                            <span>Collector's Edition</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-productType="Player">
+                                            <span>Đầu phát 4K Panasonic / Sony</span>
+                                        </a>
+                                    </div>
+
+                                    <!-- Cột 2: Chuẩn âm thanh & Tình trạng kho -->
+                                    <div class="col-md-4">
+                                        <div class="mega-dropdown-title">Âm thanh &amp; Tình trạng</div>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-audioFormat="Dolby Atmos">
+                                            <span>Dolby Atmos TrueHD</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-audioFormat="DTS:X">
+                                            <span>Âm thanh vòm DTS:X</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-audioFormat="DTS-HD MA">
+                                            <span>DTS-HD Master Audio</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-onlyInStock="true">
+                                            <span>Sẵn hàng giao ngay</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-onlyPreOrder="true">
+                                            <span>Ấn phẩm Đặt trước (Pre-order)</span>
+                                        </a>
+                                    </div>
+
+                                    <!-- Cột 3: Chủ đề & Tiện ích -->
+                                    <div class="col-md-4">
+                                        <div class="mega-dropdown-title">Chủ đề &amp; Tiện ích</div>
+                                        <a class="mega-dropdown-link" asp-controller="Products" asp-action="Index" asp-route-search="Nolan">
+                                            <span>Tuyển tập Christopher Nolan</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Cart" asp-action="Index">
+                                            <span>Giỏ hàng của tôi</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Order" asp-action="MyOrders">
+                                            <span>Lịch sử &amp; Tình trạng đơn</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Home" asp-action="About">
+                                            <span>Giới thiệu &amp; Chính sách VIP</span>
+                                        </a>
+                                        <a class="mega-dropdown-link" asp-controller="Home" asp-action="Contact">
+                                            <span>Liên hệ Showroom 4K</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <a class="nav-link text-nowrap" asp-controller="Products" asp-action="Index" asp-route-productType="Disc" asp-route-resolution="4K UHD">
                             4K ULTRA HD MOVIES
                         </a>
@@ -225,7 +359,7 @@
                             STEELBOOK GIỚI HẠN
                         </a>
                         <a class="nav-link text-nowrap" asp-controller="Products" asp-action="Index" asp-route-packagingType="Boxset">
-                            BOXSET & CRITERION
+                            BOXSET &amp; CRITERION
                         </a>
                         <a class="nav-link text-nowrap" asp-controller="Products" asp-action="Index" asp-route-productType="Player">
                             THIẾT BỊ ĐẦU PHÁT 4K
@@ -267,7 +401,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <a asp-controller="Cart" asp-action="Index" class="btn btn-light btn-sm rounded-0 fw-extrabold text-dark">
-                        XEM GIỎ HÀNG & THANH TOÁN &raquo;
+                        XEM GIỎ HÀNG &amp; THANH TOÁN &raquo;
                     </a>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
@@ -294,7 +428,7 @@
         <div class="container">
             <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
                 <div class="col-lg-4 col-md-6">
-                    <h6 class="mb-3"><i class="bi bi-disc-fill me-2"></i>CINEVAULT - BLU-RAY & 4K STORE</h6>
+                    <h6 class="mb-3"><i class="bi bi-disc-fill me-2"></i>CINEVAULT - BLU-RAY &amp; 4K STORE</h6>
                     <p class="small mb-2">Hệ thống phân phối đĩa phim Blu-ray 4K UHD, ấn phẩm Steelbook sưu tầm và đầu phát chuyên dụng chính hãng.</p>
                     <p class="small mb-1"><i class="bi bi-geo-alt me-2 text-white"></i>Địa chỉ: Số 300A Nguyễn Tất Thành, Quận 4, TP.HCM</p>
                     <p class="small mb-1"><i class="bi bi-envelope me-2 text-white"></i>Email: support@cinevault4k.vn</p>
@@ -309,27 +443,26 @@
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6">
-                    <h6 class="mb-3">Thông tin & Dịch vụ</h6>
+                    <h6 class="mb-3">Thông tin &amp; Dịch vụ</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2">
-                        <li><a asp-controller="Home" asp-action="About">Giới thiệu cửa hàng & Chính sách VIP 1%</a></li>
-                        <li><a asp-controller="Home" asp-action="Contact">Liên hệ & Tư vấn phối ghép 4K</a></li>
+                        <li><a asp-controller="Home" asp-action="About">Giới thiệu cửa hàng &amp; Chính sách VIP 1%</a></li>
+                        <li><a asp-controller="Home" asp-action="Contact">Liên hệ &amp; Tư vấn phối ghép 4K</a></li>
+                        <li><a asp-controller="Order" asp-action="MyOrders">Tra cứu lịch sử &amp; tình trạng đơn hàng</a></li>
                         <li><a asp-controller="Products" asp-action="Index" asp-route-productType="Player">Đầu phát 4K Panasonic / Sony</a></li>
-                        <li><a asp-controller="Products" asp-action="Index" asp-route-onlyPreOrder="true">Ấn phẩm Đặt trước (Pre-order)</a></li>
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6">
-                    <h6 class="mb-3">Thanh toán & Bảo mật</h6>
-                    <p class="small mb-3">Hỗ trợ thanh toán COD, VNPAY, MoMo và VietQR. Tự động khóa tồn kho tức thời (ACID Transaction).</p>
+                    <h6 class="mb-3">Thanh toán &amp; Bảo mật</h6>
+                    <p class="small mb-3">Hỗ trợ thanh toán Tiền mặt (COD), chuyển khoản Vietcombank và ví MoMo. Tự động khóa tồn kho tức thời (ACID Transaction).</p>
                     <div class="d-flex gap-2">
                         <span class="badge border border-secondary text-light px-2 py-1 rounded-0">COD</span>
-                        <span class="badge border border-secondary text-light px-2 py-1 rounded-0">VNPAY</span>
+                        <span class="badge border border-secondary text-light px-2 py-1 rounded-0">Vietcombank</span>
                         <span class="badge border border-secondary text-light px-2 py-1 rounded-0">MoMo</span>
-                        <span class="badge border border-secondary text-light px-2 py-1 rounded-0">VietQR</span>
                     </div>
                 </div>
             </div>
             <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 small">
-                <span>&copy; 2026 CINEVAULT 4K Store - Đồ án Kỹ thuật Phần mềm (.NET 10.0 & SQL Server)</span>
+                <span>&copy; 2026 CINEVAULT 4K Store - Đồ án Kỹ thuật Phần mềm (.NET 10.0 &amp; SQL Server)</span>
                 <div class="d-flex gap-3">
                     <a asp-controller="Home" asp-action="About">Giới thiệu</a>
                     <span>|</span>
@@ -342,24 +475,28 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const htmlRoot = document.getElementById('htmlRoot');
-        const toggleBtn = document.getElementById('themeToggleBtn');
-        const themeText = document.getElementById('themeText');
+        (function () {
+            const htmlRoot = document.getElementById('htmlRoot');
+            const toggleBtn = document.getElementById('themeToggleBtn');
+            const themeText = document.getElementById('themeText');
 
-        const savedTheme = localStorage.getItem('bw_theme') || 'light';
-        applyTheme(savedTheme);
+            function applyTheme(theme = 'light') {
+                if (htmlRoot) htmlRoot.setAttribute('data-bs-theme', theme);
+                if (themeText) themeText.textContent = theme === 'dark' ? 'Nền Trắng' : 'Nền Tối';
+            }
 
-        toggleBtn.addEventListener('click', () => {
-            const current = htmlRoot.getAttribute('data-bs-theme');
-            const next = current === 'light' ? 'dark' : 'light';
-            localStorage.setItem('bw_theme', next);
-            applyTheme(next);
-        });
+            const savedTheme = localStorage.getItem('bw_theme') || 'light';
+            applyTheme(savedTheme);
 
-        function applyTheme(theme) {
-            htmlRoot.setAttribute('data-bs-theme', theme);
-            themeText.textContent = theme === 'dark' ? 'Nền Trắng' : 'Nền Tối';
-        }
+            if (toggleBtn && htmlRoot) {
+                toggleBtn.addEventListener('click', function () {
+                    const current = htmlRoot.getAttribute('data-bs-theme');
+                    const next = current === 'light' ? 'dark' : 'light';
+                    localStorage.setItem('bw_theme', next);
+                    applyTheme(next);
+                });
+            }
+        })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
