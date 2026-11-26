@@ -1,0 +1,89 @@
+﻿@model List<BlurayStoreWeb.Models.StockReceipt>
+@{
+    ViewData["Title"] = "Lịch sử Phiếu Nhập Kho";
+}
+
+<div class="py-4">
+    <div class="border border-dark p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: #09090b; color: #ffffff;">
+        <div>
+            <span class="badge bg-info text-dark rounded-0 fw-extrabold mb-2">STOCK RECEIPT HISTORY</span>
+            <h3 class="fw-black text-uppercase mb-0">LỊCH SỬ PHIẾU NHẬP KHO</h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-boxes me-1"></i>Tồn kho
+            </a>
+            <a asp-action="CreateReceipt" class="btn btn-info text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-plus-square-fill me-1"></i>Lập phiếu nhập mới
+            </a>
+            <a asp-action="Receipts" class="btn btn-light text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-journal-text me-1"></i>Lịch sử nhập (@Model.Count)
+            </a>
+            <a asp-action="Shipments" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-truck me-1"></i>Xuất kho giao hàng
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["WarehouseSuccess"] != null)
+    {
+        <div class="alert alert-dark border-dark rounded-0 fw-bold small mb-4">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["WarehouseSuccess"]
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="border p-5 text-center" style="background-color: var(--bw-card);">
+            <i class="bi bi-journal-x display-4 text-muted"></i>
+            <h5 class="fw-bold mt-3">Chưa có phiếu nhập kho nào</h5>
+            <p class="small text-muted mb-3">Hãy lập phiếu nhập lô hàng đầu tiên để bổ sung tồn kho cho các mã SKU sắp hết.</p>
+            <a asp-action="CreateReceipt" class="btn btn-dark rounded-0 px-4 py-2 fw-bold">LẬP PHIẾU NHẬP NGAY</a>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var r in Model)
+            {
+                <div class="border" style="background-color: var(--bw-card);">
+                    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="background-color: var(--bw-surface);">
+                        <div class="d-flex flex-wrap align-items-center gap-3 small">
+                            <span class="fw-black fs-6">@r.ReceiptCode</span>
+                            <span class="text-muted"><i class="bi bi-clock me-1"></i>@r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                            <span>Nhà cung cấp: <strong>@r.SupplierName</strong></span>
+                            <span class="text-muted">Người lập: <strong>@r.WarehouseStaff.FullName</strong></span>
+                        </div>
+                        <div class="fw-black fs-5">Tổng vốn: @r.TotalCost.ToString("N0") đ</div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0 small">
+                            <thead>
+                                <tr class="text-uppercase" style="background-color: var(--bw-surface);">
+                                    <th class="ps-3">Mã SKU</th>
+                                    <th>Tên sản phẩm</th>
+                                    <th class="text-center">SL Nhập</th>
+                                    <th class="text-end">Đơn giá nhập</th>
+                                    <th class="text-end pe-3">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var d in r.StockReceiptDetails)
+                                {
+                                    <tr>
+                                        <td class="ps-3"><code>@d.Product.Sku</code></td>
+                                        <td class="fw-semibold">@d.Product.ProductName</td>
+                                        <td class="text-center fw-bold">+@d.Quantity</td>
+                                        <td class="text-end">@d.ImportCost.ToString("N0") đ</td>
+                                        <td class="text-end pe-3 fw-bold">@((d.Quantity * d.ImportCost).ToString("N0")) đ</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

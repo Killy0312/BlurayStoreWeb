@@ -2,8 +2,6 @@
 @{
     ViewData["Title"] = "Giỏ hàng của bạn";
     bool isLoggedIn = ViewBag.IsLoggedIn == true;
-    bool show4KWarning = ViewBag.Show4KWarning == true;
-    var suggestedPlayer = ViewBag.SuggestedPlayer as BlurayStoreWeb.Models.Product;
 
     decimal subTotal = Model.Sum(c => c.LineTotal);
     bool hasZeroQty = Model.Any(c => c.Quantity <= 0);
@@ -21,28 +19,6 @@
         </a>
     </div>
 
-    <!-- Cảnh báo tương thích đầu phát 4K (FR-03 & UC_BH_01) -->
-    @if (show4KWarning)
-    {
-        <div class="border border-dark p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: var(--bw-surface);">
-            <div>
-                <div class="fw-extrabold small text-uppercase mb-1">
-                    <i class="bi bi-exclamation-diamond-fill me-1"></i> Lưu ý tương thích phần cứng 4K UHD
-                </div>
-                <p class="small text-muted mb-0">
-                    Giỏ hàng của bạn đang có <strong>Đĩa 4K Ultra HD</strong> nhưng chưa có <strong>Đầu phát 4K chuyên dụng</strong>. Đầu đĩa Blu-ray 1080p thông thường sẽ không đọc được định dạng này.
-                </p>
-            </div>
-            @if (suggestedPlayer != null)
-            {
-                <a asp-controller="Cart" asp-action="Add" asp-route-productId="@suggestedPlayer.ProductId"
-                   class="btn btn-dark btn-sm rounded-0 fw-bold text-nowrap">
-                    + Mua kèm Combo: @suggestedPlayer.ProductName (@suggestedPlayer.Price.ToString("N0") đ)
-                </a>
-            }
-        </div>
-    }
-
     @if (!Model.Any())
     {
         <div class="border p-5 text-center" style="background-color: var(--bw-card);">
@@ -57,7 +33,7 @@
     else
     {
         <div class="row g-4">
-            <!-- Cột trái: Danh sách sản phẩm trong giỏ & Tăng/giảm số lượng -->
+            <!-- Danh sách sản phẩm trong giỏ -->
             <div class="col-lg-8">
                 <div class="table-responsive border" style="background-color: var(--bw-card);">
                     <table class="table align-middle mb-0">
@@ -126,7 +102,7 @@
                 </div>
             </div>
 
-            <!-- Cột phải: Tóm tắt tiền hàng & Kiểm tra điều kiện Thanh toán -->
+            <!-- Tóm tắt đơn hàng -->
             <div class="col-lg-4">
                 <div class="border p-4" style="background-color: var(--bw-surface);">
                     <h5 class="fw-black text-uppercase border-bottom border-2 pb-2 mb-3">Tóm tắt Đơn hàng</h5>
@@ -149,13 +125,11 @@
                         <span class="fs-4 fw-black" id="summaryGrandTotal">@((subTotal + Math.Round(subTotal * 0.10m, 0)).ToString("N0")) đ</span>
                     </div>
 
-                    <!-- Cảnh báo nếu có sản phẩm số lượng bằng 0 -->
                     <div id="zeroAlertBox" class="alert alert-danger rounded-0 small py-2 mb-3 @(hasZeroQty || totalQty == 0 ? "" : "d-none")">
                         <i class="bi bi-exclamation-octagon-fill me-1"></i>
                         Không thể thanh toán khi có sản phẩm để số lượng bằng <strong>0</strong>. Vui lòng tăng số lượng hoặc xóa sản phẩm đó.
                     </div>
 
-                    <!-- Cảnh báo nếu chưa đăng ký / đăng nhập tài khoản -->
                     @if (!isLoggedIn)
                     {
                         <div class="alert alert-dark rounded-0 small py-2 mb-3">
@@ -186,67 +160,74 @@
 
 @section Scripts {
     <script>
-        function formatVND(amount) {
+        function formatVND(amount = 0) {
             return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
         }
 
-        function changeQty(productId, delta, maxStock) {
+        function changeQty(productId = 0, delta = 0, maxStock = 0) {
             const input = document.getElementById('qty-' + productId);
+            if (!(input instanceof HTMLInputElement)) return;
+
             let newVal = parseInt(input.value || '0') + delta;
             if (newVal < 0) newVal = 0;
             if (newVal > maxStock) newVal = maxStock;
-            input.value = newVal;
+            input.value = String(newVal);
             syncQuantity(productId, newVal);
         }
 
-        function setQty(productId, val, maxStock) {
-            let newVal = parseInt(val || '0');
+        function setQty(productId = 0, val = '0', maxStock = 0) {
+            let newVal = parseInt(String(val) || '0');
             if (isNaN(newVal) || newVal < 0) newVal = 0;
             if (newVal > maxStock) newVal = maxStock;
-            document.getElementById('qty-' + productId).value = newVal;
+
+            const input = document.getElementById('qty-' + productId);
+            if (input instanceof HTMLInputElement) {
+                input.value = String(newVal);
+            }
             syncQuantity(productId, newVal);
         }
 
-        function syncQuantity(productId, quantity) {
+        function syncQuantity(productId = 0, quantity = 0) {
             fetch('/Cart/UpdateQuantity', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: `productId=${productId}&quantity=${quantity}`
             })
-                .then(res => res.json())
-                .then(data => {
+                .then((res = new Response()) => res.json())
+                .then((data = { success: false, quantity: 0, lineTotal: 0, subTotal: 0, totalQty: 0, hasZeroQty: false }) => {
                     if (!data.success) return;
 
-                    // Cập nhật thành tiền từng sản phẩm
-                    document.getElementById('lineTotal-' + productId).textContent = formatVND(data.lineTotal);
+                    const lineTotalEl = document.getElementById('lineTotal-' + productId);
+                    if (lineTotalEl) lineTotalEl.textContent = formatVND(data.lineTotal);
 
-                    // Hiện/ẩn cảnh báo số lượng 0 trên từng dòng
                     const rowWarn = document.getElementById('zeroWarn-' + productId);
-                    if (data.quantity === 0) {
-                        rowWarn.classList.remove('d-none');
-                    } else {
-                        rowWarn.classList.add('d-none');
+                    if (rowWarn) {
+                        if (data.quantity === 0) rowWarn.classList.remove('d-none');
+                        else rowWarn.classList.add('d-none');
                     }
 
-                    // Cập nhật tổng tiền toàn giỏ hàng & số lượng trên Header
                     const vat = Math.round(data.subTotal * 0.10);
-                    document.getElementById('summarySubTotal').textContent = formatVND(data.subTotal);
-                    document.getElementById('summaryVat').textContent = formatVND(vat);
-                    document.getElementById('summaryGrandTotal').textContent = formatVND(data.subTotal + vat);
-                    document.getElementById('cartTitleCount').textContent = data.totalQty;
+                    const subTotalEl = document.getElementById('summarySubTotal');
+                    const vatEl = document.getElementById('summaryVat');
+                    const grandTotalEl = document.getElementById('summaryGrandTotal');
+                    const titleCountEl = document.getElementById('cartTitleCount');
+
+                    if (subTotalEl) subTotalEl.textContent = formatVND(data.subTotal);
+                    if (vatEl) vatEl.textContent = formatVND(vat);
+                    if (grandTotalEl) grandTotalEl.textContent = formatVND(data.subTotal + vat);
+                    if (titleCountEl) titleCountEl.textContent = String(data.totalQty);
 
                     const headerBadge = document.getElementById('headerCartBadge');
-                    if (headerBadge) headerBadge.textContent = data.totalQty;
+                    if (headerBadge) headerBadge.textContent = String(data.totalQty);
 
-                    // Khóa/mở nút Thanh toán nếu có sản phẩm số lượng 0
                     const zeroAlert = document.getElementById('zeroAlertBox');
                     const btnCheckout = document.getElementById('btnProceedCheckout');
 
                     if (data.hasZeroQty || data.totalQty === 0) {
-                        zeroAlert.classList.remove('d-none');
+                        if (zeroAlert) zeroAlert.classList.remove('d-none');
                         if (btnCheckout) btnCheckout.classList.add('disabled');
                     } else {
-                        zeroAlert.classList.add('d-none');
+                        if (zeroAlert) zeroAlert.classList.add('d-none');
                         if (btnCheckout) btnCheckout.classList.remove('disabled');
                     }
                 });

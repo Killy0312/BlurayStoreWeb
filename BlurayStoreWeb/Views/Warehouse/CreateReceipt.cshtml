@@ -1,0 +1,217 @@
+﻿@using BlurayStoreWeb.Models
+@{
+    ViewData["Title"] = "Lập Phiếu Nhập Kho";
+    var products = ViewBag.Products as List<Product> ?? new List<Product>();
+    int? selectedProductId = ViewBag.SelectedProductId as int?;
+}
+
+<div class="py-4">
+    <div class="border border-dark p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: #09090b; color: #ffffff;">
+        <div>
+            <span class="badge bg-info text-dark rounded-0 fw-extrabold mb-2">STOCK RECEIPT ENTRY</span>
+            <h3 class="fw-black text-uppercase mb-0">LẬP PHIẾU NHẬP KHO THEO LÔ</h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-boxes me-1"></i>Tồn kho
+            </a>
+            <a asp-action="CreateReceipt" class="btn btn-light text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-plus-square-fill me-1"></i>Lập phiếu nhập
+            </a>
+            <a asp-action="Receipts" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-journal-text me-1"></i>Lịch sử nhập
+            </a>
+            <a asp-action="Shipments" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-truck me-1"></i>Xuất kho giao hàng
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["WarehouseError"] != null)
+    {
+        <div class="alert alert-danger rounded-0 fw-bold small mb-4">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["WarehouseError"]
+        </div>
+    }
+
+    <form method="post" asp-action="CreateReceipt">
+        <div class="border p-4 mb-4" style="background-color: var(--bw-card);">
+            <div class="row g-3 mb-4">
+                <div class="col-md-7">
+                    <label class="form-label small fw-bold text-uppercase">Tên Nhà cung cấp / Đơn vị phân phối *</label>
+                    <input type="text" name="supplierName" class="form-control rounded-0" required
+                           placeholder="VD: Universal Home Entertainment US, Criterion Direct, Panasonic VN..." />
+                </div>
+                <div class="col-md-5 d-flex align-items-end">
+                    <div class="p-2 border w-100 small" style="background-color: var(--bw-surface);">
+                        <i class="bi bi-calculator me-1"></i>
+                        Hệ thống tự động cộng tồn kho và tính lại <strong>Giá vốn bình quân gia quyền</strong> trong 1 giao dịch ACID.
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-black text-uppercase mb-0">Danh sách Mặt hàng nhập lô</h6>
+                <button type="button" id="btnAddRow" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
+                    <i class="bi bi-plus-lg me-1"></i>Thêm dòng sản phẩm
+                </button>
+            </div>
+
+            <div class="table-responsive border mb-3">
+                <table class="table align-middle mb-0 small" id="receiptTable">
+                    <thead style="background-color: var(--bw-surface);">
+                        <tr class="text-uppercase">
+                            <th style="width: 46%;">Sản phẩm (SKU - Tồn hiện tại)</th>
+                            <th style="width: 15%;">Số lượng nhập</th>
+                            <th style="width: 22%;">Đơn giá nhập (VNĐ)</th>
+                            <th class="text-end" style="width: 12%;">Thành tiền</th>
+                            <th class="text-center" style="width: 5%;">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receiptRows">
+                        <tr class="receipt-row">
+                            <td>
+                                <select name="productIds" class="form-select form-select-sm rounded-0 prod-select" required>
+                                    <option value="">-- Chọn sản phẩm cần nhập --</option>
+                                    @foreach (var p in products)
+                                    {
+                                        decimal suggestCost = Math.Round(p.Price * 0.65m / 10000m, 0) * 10000m;
+                                        <option value="@p.ProductId"
+                                                data-cost="@suggestCost"
+                                                selected="@(selectedProductId == p.ProductId)">
+                                            [@p.Sku] @p.ProductName (Tồn: @p.StockQuantity)
+                                        </option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number" name="quantities" value="10" min="1" class="form-control form-control-sm rounded-0 text-center fw-bold qty-input" required />
+                            </td>
+                            <td>
+                                <input type="number" name="importCosts" value="750000" min="0" step="10000" class="form-control form-control-sm rounded-0 text-end fw-bold cost-input" required />
+                            </td>
+                            <td class="text-end fw-black line-total text-nowrap">7.500.000 đ</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-0 btn-remove-row" title="Xóa dòng">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top gap-3">
+                <div>
+                    <span class="small text-muted text-uppercase fw-bold">Tổng giá trị phiếu nhập:</span>
+                    <span id="grandTotalCost" class="fs-3 fw-black ms-2">7.500.000 đ</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a asp-action="Index" class="btn btn-outline-dark rounded-0 px-4 fw-bold">Hủy bỏ</a>
+                    <button type="submit" class="btn btn-dark rounded-0 px-4 py-2 fw-extrabold text-uppercase">
+                        <i class="bi bi-check2-circle me-1"></i>Xác nhận Nhập kho
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const tbody = document.getElementById('receiptRows');
+            const btnAdd = document.getElementById('btnAddRow');
+            const grandTotalEl = document.getElementById('grandTotalCost');
+
+            function fmtVnd(val = 0) {
+                return new Intl.NumberFormat('vi-VN').format(Math.round(val)) + ' đ';
+            }
+
+            function recalcAll() {
+                if (!tbody) return;
+                let grand = 0;
+                tbody.querySelectorAll('tr.receipt-row').forEach(function (row) {
+                    const qtyEl = row.querySelector('.qty-input');
+                    const costEl = row.querySelector('.cost-input');
+                    const lineEl = row.querySelector('.line-total');
+
+                    const qty = qtyEl instanceof HTMLInputElement ? (parseInt(qtyEl.value) || 0) : 0;
+                    const cost = costEl instanceof HTMLInputElement ? (parseFloat(costEl.value) || 0) : 0;
+                    const line = qty * cost;
+                    grand += line;
+
+                    if (lineEl) lineEl.textContent = fmtVnd(line);
+                });
+
+                if (grandTotalEl) grandTotalEl.textContent = fmtVnd(grand);
+            }
+
+            function attachRowEvents(row = document.createElement('tr')) {
+                const selectEl = row.querySelector('.prod-select');
+                const qtyEl = row.querySelector('.qty-input');
+                const costEl = row.querySelector('.cost-input');
+                const removeBtn = row.querySelector('.btn-remove-row');
+
+                if (selectEl instanceof HTMLSelectElement && costEl instanceof HTMLInputElement) {
+                    selectEl.addEventListener('change', function () {
+                        const opt = selectEl.options[selectEl.selectedIndex];
+                        const suggest = opt ? opt.getAttribute('data-cost') : null;
+                        if (suggest) {
+                            costEl.value = suggest;
+                            recalcAll();
+                        }
+                    });
+                }
+
+                if (qtyEl) qtyEl.addEventListener('input', recalcAll);
+                if (costEl) costEl.addEventListener('input', recalcAll);
+
+                if (removeBtn && tbody) {
+                    removeBtn.addEventListener('click', function () {
+                        if (tbody.querySelectorAll('tr.receipt-row').length > 1) {
+                            row.remove();
+                            recalcAll();
+                        }
+                    });
+                }
+            }
+
+            if (tbody) {
+                const firstRow = tbody.querySelector('tr.receipt-row');
+                if (firstRow instanceof HTMLTableRowElement) {
+                    attachRowEvents(firstRow);
+                    // Nếu chọn sẵn 1 sản phẩm từ nút Nhập thêm -> gán luôn giá vốn gợi ý
+                    const firstSelect = firstRow.querySelector('.prod-select');
+                    const firstCost = firstRow.querySelector('.cost-input');
+                    if (firstSelect instanceof HTMLSelectElement && firstCost instanceof HTMLInputElement && firstSelect.value) {
+                        const opt = firstSelect.options[firstSelect.selectedIndex];
+                        const suggest = opt ? opt.getAttribute('data-cost') : null;
+                        if (suggest) firstCost.value = suggest;
+                    }
+                }
+                recalcAll();
+            }
+
+            if (btnAdd && tbody) {
+                btnAdd.addEventListener('click', function () {
+                    const firstRow = tbody.querySelector('tr.receipt-row');
+                    if (!firstRow) return;
+
+                    const clone = firstRow.cloneNode(true);
+                    if (clone instanceof HTMLTableRowElement) {
+                        const sel = clone.querySelector('.prod-select');
+                        const qty = clone.querySelector('.qty-input');
+                        const cost = clone.querySelector('.cost-input');
+                        if (sel instanceof HTMLSelectElement) sel.selectedIndex = 0;
+                        if (qty instanceof HTMLInputElement) qty.value = '10';
+                        if (cost instanceof HTMLInputElement) cost.value = '750000';
+                        tbody.appendChild(clone);
+                        attachRowEvents(clone);
+                        recalcAll();
+                    }
+                });
+            }
+        })();
+    </script>
+}

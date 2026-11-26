@@ -29,7 +29,6 @@ namespace BlurayStoreWeb.Controllers
         {
             HttpContext.Session.SetString(CartSessionKey, JsonSerializer.Serialize(cart));
 
-            // Đồng bộ vào bảng CartItems trong SQL Server nếu khách đã đăng nhập
             var userId = HttpContext.Session.GetInt32("UserId");
             if (userId.HasValue)
             {
@@ -50,42 +49,43 @@ namespace BlurayStoreWeb.Controllers
             }
         }
 
-        // 1. HIỂN THỊ TRANG GIỎ HÀNG (FR-03)
+        // Hiển thị trang Giỏ hàng
         public async Task<IActionResult> Index()
         {
             var cart = GetCartFromSession();
 
-            // Cập nhật lại tồn kho mới nhất từ CSDL
             foreach (var item in cart)
             {
-                var product = await _context.Products.AsNoTracking().FirstOrDefaultAsync(p => p.ProductId == item.ProductId);
+                var product = await _context.Products
+                    .Include(p => p.DiscSpecification)
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.ProductId == item.ProductId);
+
                 if (product != null)
                 {
                     item.MaxStock = product.StockQuantity;
-                    item.UnitPrice = product.Price;
+                    if (product.ProductType == "Disc")
+                    {
+                        item.SelectedFormat = CartSessionItem.NormalizeFormat(item.SelectedFormat, product.DiscSpecification?.Resolution);
+                        item.UnitPrice = CartSessionItem.CalculateFormatPrice(
+                            product.Price,
+                            product.DiscSpecification?.Resolution,
+                            item.SelectedFormat);
+                    }
+                    else
+                    {
+                        item.UnitPrice = product.Price;
+                    }
                 }
             }
             await SaveCartAsync(cart);
-
-            // Kiểm tra ràng buộc phần cứng: Có đĩa 4K UHD nhưng chưa có đầu phát 4K (SRS Mục 2.4 & FR-03)
-            bool has4KDisc = cart.Any(c => c.ProductType == "Disc" && c.Resolution == "4K UHD" && c.Quantity > 0);
-            bool hasPlayer = cart.Any(c => c.ProductType == "Player" && c.Quantity > 0);
-
-            ViewBag.Show4KWarning = has4KDisc && !hasPlayer;
-            if (has4KDisc && !hasPlayer)
-            {
-                ViewBag.SuggestedPlayer = await _context.Products
-                    .Include(p => p.Brand)
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(p => p.ProductType == "Player" && p.StockQuantity > 0);
-            }
 
             ViewBag.IsLoggedIn = HttpContext.Session.GetInt32("UserId") != null;
             return View(cart);
         }
 
-        // 2. THÊM SẢN PHẨM VÀO GIỎ HÀNG & BẬT THÔNG BÁO
-        public async Task<IActionResult> Add(int productId, int quantity = 1)
+        // Thêm sản phẩm vào giỏ hàng (nhận định dạng Blu-ray 1080p hoặc 4K UHD)
+        public async Task<IActionResult> Add(int productId, int quantity = 1, string? selectedFormat = null)
         {
             if (quantity < 1) quantity = 1;
 
@@ -101,6 +101,14 @@ namespace BlurayStoreWeb.Controllers
                 return RedirectBack();
             }
 
+            string? chosenFormat = product.ProductType == "Disc"
+                ? CartSessionItem.NormalizeFormat(selectedFormat, product.DiscSpecification?.Resolution)
+                : null;
+
+            decimal unitPrice = product.ProductType == "Disc"
+                ? CartSessionItem.CalculateFormatPrice(product.Price, product.DiscSpecification?.Resolution, chosenFormat)
+                : product.Price;
+
             var cart = GetCartFromSession();
             var existingItem = cart.FirstOrDefault(c => c.ProductId == productId);
 
@@ -109,6 +117,11 @@ namespace BlurayStoreWeb.Controllers
                 int newQty = existingItem.Quantity + quantity;
                 existingItem.Quantity = newQty > product.StockQuantity ? product.StockQuantity : newQty;
                 existingItem.MaxStock = product.StockQuantity;
+                if (!string.IsNullOrEmpty(chosenFormat))
+                {
+                    existingItem.SelectedFormat = chosenFormat;
+                    existingItem.UnitPrice = unitPrice;
+                }
             }
             else
             {
@@ -121,21 +134,25 @@ namespace BlurayStoreWeb.Controllers
                     BrandName = product.Brand.BrandName,
                     ImageUrl = product.ImageUrl,
                     Resolution = product.DiscSpecification?.Resolution,
+                    SelectedFormat = chosenFormat,
                     PackagingType = product.DiscSpecification?.PackagingType,
                     IsPreOrder = product.IsPreOrder,
-                    UnitPrice = product.Price,
+                    UnitPrice = unitPrice,
                     Quantity = quantity > product.StockQuantity ? product.StockQuantity : quantity,
                     MaxStock = product.StockQuantity
                 });
             }
 
             await SaveCartAsync(cart);
-            TempData["CartSuccess"] = $"Đã thêm \"{product.ProductName}\" vào giỏ hàng!";
+            string formatNote = !string.IsNullOrEmpty(chosenFormat)
+                ? $" [Bản {CartSessionItem.GetFormatLabel(chosenFormat)}]"
+                : "";
+            TempData["CartSuccess"] = $"Đã thêm \"{product.ProductName}\"{formatNote} vào giỏ hàng!";
 
             return RedirectBack();
         }
 
-        // 3. CẬP NHẬT SỐ LƯỢNG SẢN PHẨM (AJAX TÍNH TIỀN TỨC THỜI)
+        // Cập nhật số lượng sản phẩm qua AJAX
         [HttpPost]
         public async Task<IActionResult> UpdateQuantity(int productId, int quantity)
         {
@@ -166,7 +183,7 @@ namespace BlurayStoreWeb.Controllers
             });
         }
 
-        // 4. XÓA SẢN PHẨM KHỎI GIỎ HÀNG
+        // Xóa sản phẩm khỏi giỏ hàng
         public async Task<IActionResult> Remove(int productId)
         {
             var cart = GetCartFromSession();

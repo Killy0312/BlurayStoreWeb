@@ -1,0 +1,187 @@
+﻿@model List<BlurayStoreWeb.Models.Product>
+@{
+    ViewData["Title"] = "Quản lý Kho hàng & Tồn kho";
+    string currentFilter = ViewBag.CurrentFilter ?? "";
+    string currentSearch = ViewBag.CurrentSearch ?? "";
+    int totalSku = ViewBag.TotalSku ?? 0;
+    int lowStockCount = ViewBag.LowStockCount ?? 0;
+    int outOfStockCount = ViewBag.OutOfStockCount ?? 0;
+    int preOrderCount = ViewBag.PreOrderCount ?? 0;
+    int readyToShipCount = ViewBag.ReadyToShipCount ?? 0;
+    string fallbackImg = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=200&q=80";
+}
+
+<div class="py-4">
+    <!-- Header phân hệ Kho -->
+    <div class="border border-dark p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: #09090b; color: #ffffff;">
+        <div>
+            <span class="badge bg-info text-dark rounded-0 fw-extrabold mb-2">WAREHOUSE INVENTORY SYSTEM</span>
+            <h3 class="fw-black text-uppercase mb-0">QUẢN LÝ KHO HÀNG &amp; CẢNH BÁO TỒN KHO</h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-light text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-boxes me-1"></i>Tồn kho (@totalSku)
+            </a>
+            <a asp-action="CreateReceipt" class="btn btn-info text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-plus-square-fill me-1"></i>Lập phiếu nhập kho
+            </a>
+            <a asp-action="Receipts" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-journal-text me-1"></i>Lịch sử nhập
+            </a>
+            <a asp-action="Shipments" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-truck me-1"></i>Xuất kho giao hàng (@readyToShipCount)
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["WarehouseSuccess"] != null)
+    {
+        <div class="alert alert-dark border-dark rounded-0 fw-bold small mb-4">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["WarehouseSuccess"]
+        </div>
+    }
+    @if (TempData["WarehouseError"] != null)
+    {
+        <div class="alert alert-danger rounded-0 fw-bold small mb-4">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["WarehouseError"]
+        </div>
+    }
+
+    <!-- 4 Thẻ chỉ số Kho -->
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+        <div class="col">
+            <div class="border p-3 h-100" style="background-color: var(--bw-card);">
+                <div class="small text-muted fw-bold text-uppercase mb-1">Tổng mã SKU quản lý</div>
+                <div class="fs-4 fw-black">@totalSku mã</div>
+                <small class="text-muted">Đĩa Blu-ray &amp; Đầu phát 4K</small>
+            </div>
+        </div>
+        <div class="col">
+            <div class="border p-3 h-100 @(lowStockCount > 0 ? "border-danger" : "")" style="background-color: var(--bw-card);">
+                <div class="small text-danger fw-bold text-uppercase mb-1">Cảnh báo Sắp hết hàng</div>
+                <div class="fs-4 fw-black text-danger">@lowStockCount mã</div>
+                <small class="text-muted">Tồn kho dưới ngưỡng tối thiểu (hết hẳn: @outOfStockCount)</small>
+            </div>
+        </div>
+        <div class="col">
+            <div class="border p-3 h-100" style="background-color: var(--bw-card);">
+                <div class="small text-muted fw-bold text-uppercase mb-1">Ấn phẩm Pre-order</div>
+                <div class="fs-4 fw-black">@preOrderCount mã</div>
+                <small class="text-muted">Đang mở đặt trước</small>
+            </div>
+        </div>
+        <div class="col">
+            <div class="border p-3 h-100" style="background-color: var(--bw-card);">
+                <div class="small text-muted fw-bold text-uppercase mb-1">Đơn chờ đóng gói xuất kho</div>
+                <div class="fs-4 fw-black">@readyToShipCount đơn</div>
+                <a asp-action="Shipments" class="small fw-bold text-decoration-none">Mở danh sách xuất kho &raquo;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bộ lọc & Tìm kiếm -->
+    <div class="border p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: var(--bw-surface);">
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-search="@currentSearch"
+               class="btn btn-sm rounded-0 fw-bold @(string.IsNullOrEmpty(currentFilter) ? "btn-dark" : "btn-outline-dark")">
+                Tất cả (@totalSku)
+            </a>
+            <a asp-action="Index" asp-route-filter="low" asp-route-search="@currentSearch"
+               class="btn btn-sm rounded-0 fw-bold @(currentFilter == "low" ? "btn-danger" : "btn-outline-danger")">
+                <i class="bi bi-exclamation-octagon-fill me-1"></i>Cảnh báo đỏ (&lt; Ngưỡng: @lowStockCount)
+            </a>
+            <a asp-action="Index" asp-route-filter="out" asp-route-search="@currentSearch"
+               class="btn btn-sm rounded-0 fw-bold @(currentFilter == "out" ? "btn-dark" : "btn-outline-dark")">
+                Hết hàng (@outOfStockCount)
+            </a>
+            <a asp-action="Index" asp-route-filter="preorder" asp-route-search="@currentSearch"
+               class="btn btn-sm rounded-0 fw-bold @(currentFilter == "preorder" ? "btn-dark" : "btn-outline-dark")">
+                Pre-order (@preOrderCount)
+            </a>
+        </div>
+
+        <form method="get" asp-action="Index" class="input-group input-group-sm" style="max-width: 300px;">
+            <input type="hidden" name="filter" value="@currentFilter" />
+            <input type="text" name="search" value="@currentSearch" class="form-control rounded-0" placeholder="Tìm tên sản phẩm, SKU, hãng..." />
+            <button type="submit" class="btn btn-dark rounded-0 fw-bold">Tìm</button>
+        </form>
+    </div>
+
+    <!-- Bảng tồn kho chi tiết -->
+    <div class="table-responsive border" style="background-color: var(--bw-card);">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead style="background-color: var(--bw-surface);">
+                <tr class="text-uppercase">
+                    <th class="ps-3">Sản phẩm / SKU</th>
+                    <th>Phân loại</th>
+                    <th class="text-end">Giá vốn BQ</th>
+                    <th class="text-end">Giá bán</th>
+                    <th class="text-center">Tồn kho / Ngưỡng</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end pe-3">Thao tác kho</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center py-4 text-muted">Không có sản phẩm nào phù hợp điều kiện lọc.</td></tr>
+                }
+                else
+                {
+                    @foreach (var p in Model)
+                    {
+                        bool isLow = p.StockQuantity < p.MinStockAlert;
+                        <tr class="@(isLow ? "table-danger bg-opacity-25" : "")">
+                            <td class="ps-3 py-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="@(string.IsNullOrEmpty(p.ImageUrl) ? fallbackImg : p.ImageUrl)"
+                                         style="width: 38px; height: 52px; object-fit: cover;" class="border"
+                                         onerror="this.onerror=null; this.src='@fallbackImg';" />
+                                    <div>
+                                        <div class="fw-bold">@p.ProductName</div>
+                                        <span class="text-muted"><code>@p.Sku</code> | @p.Brand.BrandName</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark text-white rounded-0">
+                                    @(p.ProductType == "Player" ? "Đầu phát 4K" : (p.DiscSpecification?.Resolution ?? "Đĩa"))
+                                </span>
+                            </td>
+                            <td class="text-end text-muted">@string.Format("{0:N0} đ", p.AverageCost)</td>
+                            <td class="text-end fw-bold">@p.Price.ToString("N0") đ</td>
+                            <td class="text-center">
+                                @if (p.StockQuantity <= 0)
+                                {
+                                    <span class="badge bg-danger rounded-0 px-2 py-1">HẾT HÀNG (0 / @p.MinStockAlert)</span>
+                                }
+                                else if (isLow)
+                                {
+                                    <span class="badge bg-danger rounded-0 px-2 py-1">CẢNH BÁO: @p.StockQuantity / @p.MinStockAlert</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success rounded-0 px-2 py-1">@p.StockQuantity / @p.MinStockAlert</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <form method="post" asp-action="TogglePreOrder" class="d-inline">
+                                    <input type="hidden" name="productId" value="@p.ProductId" />
+                                    <button type="submit" class="btn btn-sm rounded-0 fw-bold @(p.IsPreOrder ? "btn-dark" : "btn-outline-secondary")"
+                                            title="Bấm để đổi trạng thái Pre-order / Sẵn hàng">
+                                        @(p.IsPreOrder ? "PRE-ORDER" : "Sẵn hàng")
+                                    </button>
+                                </form>
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <a asp-action="CreateReceipt" asp-route-productId="@p.ProductId" class="btn btn-dark btn-sm rounded-0 fw-bold">
+                                    <i class="bi bi-box-arrow-in-down me-1"></i>Nhập thêm
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

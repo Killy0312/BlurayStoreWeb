@@ -1,13 +1,20 @@
 ﻿@model BlurayStoreWeb.Models.Product
+@using BlurayStoreWeb.Models
 @{
     ViewData["Title"] = Model.ProductName;
     bool isDisc = Model.ProductType == "Disc" && Model.DiscSpecification != null;
     bool isPlayer = Model.ProductType == "Player" && Model.PlayerSpecification != null;
     bool isLowStock = Model.StockQuantity > 0 && Model.StockQuantity < Model.MinStockAlert;
+
+    bool has4KRelease = isDisc && Model.DiscSpecification!.Resolution == "4K UHD";
+    string defaultFormat = isDisc ? (has4KRelease ? "4K UHD" : "1080p") : "";
+    decimal priceBluray = isDisc ? CartSessionItem.CalculateFormatPrice(Model.Price, defaultFormat, "1080p") : 0;
+    decimal price4K = has4KRelease ? Model.Price : 0;
     decimal oldPrice = Model.Price * 1.15m;
 
     var combo = ViewBag.ComboSuggestion as BlurayStoreWeb.Models.Product;
     var related = ViewBag.RelatedProducts as List<BlurayStoreWeb.Models.Product>;
+    string fallbackImg = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80";
 }
 
 <style>
@@ -22,13 +29,61 @@
         position: relative;
     }
 
-    .detail-cover-main {
-        width: 240px;
-        height: 330px;
-        object-fit: cover;
-        border: 1px solid #333;
-        box-shadow: -10px 14px 25px rgba(0,0,0,0.4);
+    .detail-case-wrap {
+        width: 245px;
+        border: 1px solid #27272a;
+        background: #09090b;
+        box-shadow: -10px 14px 25px rgba(0, 0, 0, 0.4);
+        overflow: hidden;
     }
+
+    .detail-case-banner {
+        background: #000000;
+        color: #ffffff;
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 2px;
+        text-align: center;
+        padding: 6px 0;
+        border-bottom: 1px solid #52525b;
+    }
+
+    .detail-cover-main {
+        width: 100%;
+        height: 325px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .format-option-btn {
+        border: 1px solid var(--bw-border);
+        background-color: var(--bw-card);
+        color: var(--bw-text);
+        padding: 10px 18px;
+        text-align: left;
+        min-width: 165px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+        .format-option-btn:hover:not(:disabled) {
+            border-color: var(--bw-text);
+            background-color: var(--bw-surface);
+        }
+
+        .format-option-btn.active {
+            border: 2px solid var(--bw-text);
+            background-color: var(--bw-surface);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .format-option-btn:disabled {
+            border: 1px dashed var(--bw-border);
+            background-color: var(--bw-surface);
+            color: var(--bw-muted);
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
 
     .spec-table-bw th {
         background-color: var(--bw-surface);
@@ -52,9 +107,8 @@
         </ol>
     </nav>
 
-    <!-- KHỐI CHÍNH: HÌNH ẢNH BÊN TRÁI + THÔNG TIN ĐẶT MUA BÊN PHẢI -->
+    <!-- Khối chính: Hình ảnh & Thông tin đặt mua -->
     <div class="row g-4 mb-5">
-        <!-- Cột Trái: Trưng bày Bìa đĩa / Thiết bị -->
         <div class="col-lg-5">
             <div class="detail-showcase">
                 <div class="mb-3 d-flex gap-2">
@@ -71,9 +125,17 @@
                     }
                 </div>
 
-                <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80" : Model.ImageUrl)"
-                     alt="@Model.ProductName" class="detail-cover-main mb-3"
-                     onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80';" />
+                <div class="detail-case-wrap mb-3">
+                    @if (isDisc)
+                    {
+                        <div id="discCaseBanner" class="detail-case-banner">
+                            @(has4KRelease ? "4K ULTRA HD" : "BLU-RAY 1080P")
+                        </div>
+                    }
+                    <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? fallbackImg : Model.ImageUrl)"
+                         alt="@Model.ProductName" class="detail-cover-main"
+                         onerror="this.onerror=null; this.src='@fallbackImg';" />
+                </div>
 
                 <div class="small text-muted text-center">
                     <i class="bi bi-upc-scan me-1"></i> Mã SKU: <strong>@Model.Sku</strong>
@@ -86,7 +148,6 @@
             </div>
         </div>
 
-        <!-- Cột Phải: Giá bán, Tình trạng kho, Cảnh báo tương thích 4K & Nút Mua -->
         <div class="col-lg-7">
             <div class="p-4 border h-100 d-flex flex-column" style="background-color: var(--bw-card);">
                 <h2 class="fw-black mb-2" style="line-height: 1.3;">@Model.ProductName</h2>
@@ -124,33 +185,57 @@
                 <!-- Giá bán & Điểm VIP -->
                 <div class="p-3 mb-3 border" style="background-color: var(--bw-surface);">
                     <div class="d-flex align-items-baseline gap-3">
-                        <span class="display-6 fw-black">@Model.Price.ToString("N0") đ</span>
-                        <span class="text-muted text-decoration-line-through fs-5">@oldPrice.ToString("N0") đ</span>
+                        <span id="displayPrice" class="display-6 fw-black">@Model.Price.ToString("N0") đ</span>
+                        <span id="displayOldPrice" class="text-muted text-decoration-line-through fs-5">@oldPrice.ToString("N0") đ</span>
                         <span class="badge bg-dark text-white rounded-0">-15%</span>
                     </div>
                     <div class="small text-muted mt-1">
-                        <i class="bi bi-gem me-1"></i> Thành viên VIP tích lũy ngay <strong>+@((Model.Price * 0.01m).ToString("N0")) điểm</strong> khi hoàn tất đơn hàng.
+                        <i class="bi bi-gem me-1"></i> Thành viên VIP tích lũy ngay <strong id="displayVipPoints">+@((Model.Price * 0.01m).ToString("N0")) điểm</strong> khi hoàn tất đơn hàng.
                     </div>
                 </div>
 
-                <p class="small mb-3" style="line-height: 1.6;">@Model.Description</p>
-
-                <!-- CẢNH BÁO TƯƠNG THÍCH PHẦN CỨNG (SRS FR-03 & Mục 2.4) -->
-                @if (isDisc && Model.DiscSpecification!.Resolution == "4K UHD")
+                <!-- Chọn định dạng đĩa theo đúng bản phát hành thực tế trong CSDL -->
+                @if (isDisc)
                 {
-                    <div class="p-3 mb-3 border border-dark" style="background-color: var(--bw-surface);">
-                        <div class="fw-bold small mb-1">
-                            <i class="bi bi-cpu-fill me-1"></i> LƯU Ý TƯƠNG THÍCH THIẾT BỊ (4K ULTRA HD)
+                    <div class="mb-3">
+                        <div class="small fw-bold text-uppercase mb-2">
+                            Phiên bản đĩa: <span id="selectedFormatLabel" class="text-decoration-underline">@CartSessionItem.GetFormatLabel(defaultFormat)</span>
                         </div>
-                        <p class="small text-muted mb-0">
-                            Đĩa chuẩn <strong>4K UHD Blu-ray (2160p)</strong> yêu cầu <strong>Đầu phát 4K chuyên dụng</strong> (như Panasonic DP-UB820 hoặc Sony UBP-X800M2) để đọc dữ liệu. Đầu đĩa Blu-ray 1080p hoặc DVD thông thường sẽ không tương thích.
-                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="format-option-btn @(defaultFormat == "1080p" ? "active" : "")"
+                                    data-format="1080p" data-label="Blu-ray 1080p" data-banner="BLU-RAY 1080P" data-price="@priceBluray">
+                                <div class="small fw-bold">Blu-ray (1080p)</div>
+                                <div class="fw-black">@priceBluray.ToString("N0") đ</div>
+                            </button>
+
+                            @if (has4KRelease)
+                            {
+                                <button type="button" class="format-option-btn @(defaultFormat == "4K UHD" ? "active" : "")"
+                                        data-format="4K UHD" data-label="4K Ultra HD" data-banner="4K ULTRA HD" data-price="@price4K">
+                                    <div class="small fw-bold">4K Ultra HD (2160p)</div>
+                                    <div class="fw-black">@price4K.ToString("N0") đ</div>
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="format-option-btn" disabled title="Phim hiện chỉ có bản phát hành Blu-ray 1080p">
+                                    <div class="small fw-bold">4K Ultra HD (2160p)</div>
+                                    <div class="small">Chưa phát hành</div>
+                                </button>
+                            }
+                        </div>
                     </div>
                 }
+
+                <p class="small mb-3" style="line-height: 1.6;">@Model.Description</p>
 
                 <!-- Form chọn số lượng & Thêm vào giỏ hàng -->
                 <form method="get" asp-controller="Cart" asp-action="Add" class="mt-auto pt-3 border-top">
                     <input type="hidden" name="productId" value="@Model.ProductId" />
+                    @if (isDisc)
+                    {
+                        <input type="hidden" id="selectedFormatInput" name="selectedFormat" value="@defaultFormat" />
+                    }
                     <div class="row g-2 align-items-center">
                         <div class="col-auto">
                             <label class="small fw-bold me-2">Số lượng:</label>
@@ -168,15 +253,16 @@
                     </div>
                 </form>
 
-                <!-- GỢI Ý MUA KÈM COMBO (UC_BH_01 - Luồng <<extend>>) -->
+                <!-- Gợi ý sản phẩm mua kèm -->
                 @if (combo != null)
                 {
                     <div class="mt-3 p-3 border d-flex justify-content-between align-items-center gap-3" style="background-color: var(--bw-surface);">
                         <div class="d-flex align-items-center gap-3">
-                            <img src="@(string.IsNullOrEmpty(combo.ImageUrl) ? "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=200&q=80" : combo.ImageUrl)"
-                                 style="width: 48px; height: 60px; object-fit: cover;" class="border" alt="@combo.ProductName" />
+                            <img src="@(string.IsNullOrEmpty(combo.ImageUrl) ? fallbackImg : combo.ImageUrl)"
+                                 style="width: 48px; height: 60px; object-fit: cover;" class="border" alt="@combo.ProductName"
+                                 onerror="this.onerror=null; this.src='@fallbackImg';" />
                             <div>
-                                <span class="badge bg-dark text-white rounded-0 mb-1" style="font-size: 0.65rem;">GỢI Ý MUA KÈM COMBO</span>
+                                <span class="badge bg-dark text-white rounded-0 mb-1" style="font-size: 0.65rem;">GỢI Ý MUA KÈM</span>
                                 <div class="fw-bold small">@combo.ProductName</div>
                                 <div class="small fw-black">@combo.Price.ToString("N0") đ</div>
                             </div>
@@ -190,7 +276,7 @@
         </div>
     </div>
 
-    <!-- KHỐI 2: BẢNG THÔNG SỐ KỸ THUẬT CHI TIẾT -->
+    <!-- Bảng thông số kỹ thuật chi tiết -->
     <div class="mb-5">
         <h5 class="fw-black text-uppercase border-bottom border-2 pb-2 mb-3">
             <i class="bi bi-list-check me-2"></i>Đặc tả Thông số Kỹ thuật
@@ -213,12 +299,12 @@
                 @if (isDisc)
                 {
                     <tr>
-                        <th>Độ phân giải hình ảnh</th>
-                        <td><strong>@Model.DiscSpecification!.Resolution</strong></td>
+                        <th>Định dạng / Độ phân giải đang chọn</th>
+                        <td><strong id="specResolutionValue">@CartSessionItem.GetFormatLabel(defaultFormat)</strong></td>
                     </tr>
                     <tr>
                         <th>Dải tương phản động (HDR)</th>
-                        <td>@(Model.DiscSpecification.Hdrformat ?? "Standard Dynamic Range (SDR)")</td>
+                        <td>@(Model.DiscSpecification!.Hdrformat ?? "Standard Dynamic Range (SDR)")</td>
                     </tr>
                     <tr>
                         <th>Chuẩn âm thanh vòm</th>
@@ -260,7 +346,7 @@
         </table>
     </div>
 
-    <!-- KHỐI 3: SẢN PHẨM LIÊN QUAN -->
+    <!-- Sản phẩm liên quan -->
     @if (related != null && related.Any())
     {
         <div>
@@ -274,8 +360,9 @@
                     <div class="col">
                         <div class="border p-3 h-100 d-flex flex-column" style="background-color: var(--bw-card);">
                             <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="text-center py-2 mb-2 d-block" style="background-color: var(--bw-surface);">
-                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80" : item.ImageUrl)"
-                                     style="width: 110px; height: 155px; object-fit: cover;" class="border" alt="@item.ProductName" />
+                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? fallbackImg : item.ImageUrl)"
+                                     style="width: 110px; height: 155px; object-fit: cover;" class="border" alt="@item.ProductName"
+                                     onerror="this.onerror=null; this.src='@fallbackImg';" />
                             </a>
                             <span class="badge bg-dark text-white rounded-0 mb-1" style="width: fit-content;">@item.Brand.BrandName</span>
                             <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="fw-bold text-decoration-none text-truncate mb-1" style="color: var(--bw-text);">
@@ -289,3 +376,42 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const buttons = document.querySelectorAll('.format-option-btn:not(:disabled)');
+            const formatInput = document.getElementById('selectedFormatInput');
+            const formatLabel = document.getElementById('selectedFormatLabel');
+            const specRes = document.getElementById('specResolutionValue');
+            const caseBanner = document.getElementById('discCaseBanner');
+            const priceEl = document.getElementById('displayPrice');
+            const oldPriceEl = document.getElementById('displayOldPrice');
+            const vipEl = document.getElementById('displayVipPoints');
+
+            function fmtVnd(val = 0) {
+                return new Intl.NumberFormat('vi-VN').format(Math.round(val)) + ' đ';
+            }
+
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    buttons.forEach(function (b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+
+                    const fmt = btn.getAttribute('data-format') || '1080p';
+                    const label = btn.getAttribute('data-label') || fmt;
+                    const banner = btn.getAttribute('data-banner') || 'BLU-RAY 1080P';
+                    const price = parseFloat(btn.getAttribute('data-price') || '0');
+
+                    if (formatInput instanceof HTMLInputElement) formatInput.value = fmt;
+                    if (formatLabel) formatLabel.textContent = label;
+                    if (specRes) specRes.textContent = label;
+                    if (caseBanner) caseBanner.textContent = banner;
+                    if (priceEl) priceEl.textContent = fmtVnd(price);
+                    if (oldPriceEl) oldPriceEl.textContent = fmtVnd(price * 1.15);
+                    if (vipEl) vipEl.textContent = '+' + new Intl.NumberFormat('vi-VN').format(Math.round(price * 0.01)) + ' điểm';
+                });
+            });
+        })();
+    </script>
+}

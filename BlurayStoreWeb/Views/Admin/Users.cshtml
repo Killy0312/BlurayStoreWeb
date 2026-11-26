@@ -1,0 +1,114 @@
+﻿@model List<BlurayStoreWeb.Models.User>
+@{
+    ViewData["Title"] = "Quản lý Tài khoản & Phân quyền";
+    int currentAdminId = ViewBag.CurrentAdminId ?? 0;
+}
+
+<div class="py-4">
+    <div class="border border-dark p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: #09090b; color: #ffffff;">
+        <div>
+            <span class="badge bg-warning text-dark rounded-0 fw-extrabold mb-2">USER &amp; ROLE MANAGEMENT</span>
+            <h3 class="fw-black text-uppercase mb-0">QUẢN LÝ TÀI KHOẢN THÀNH VIÊN</h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Dashboard" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-speedometer2 me-1"></i>Tổng quan
+            </a>
+            <a asp-action="Orders" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-receipt-cutoff me-1"></i>Quản lý Đơn hàng
+            </a>
+            <a asp-action="Users" class="btn btn-light text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-people-fill me-1"></i>Tài khoản (@Model.Count)
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["AdminSuccess"] != null)
+    {
+        <div class="alert alert-dark border-dark rounded-0 fw-bold small mb-4">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["AdminSuccess"]
+        </div>
+    }
+    @if (TempData["AdminError"] != null)
+    {
+        <div class="alert alert-danger rounded-0 fw-bold small mb-4">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["AdminError"]
+        </div>
+    }
+
+    <div class="table-responsive border" style="background-color: var(--bw-card);">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead style="background-color: var(--bw-surface);">
+                <tr class="text-uppercase">
+                    <th class="ps-3">ID</th>
+                    <th>Họ tên &amp; Email</th>
+                    <th>SĐT</th>
+                    <th class="text-center">Đơn đã đặt</th>
+                    <th class="text-end">Điểm VIP</th>
+                    <th>Vai trò (Role)</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end pe-3">Khóa / Mở</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    bool isSelf = u.UserId == currentAdminId;
+                    <tr>
+                        <td class="ps-3 fw-bold">#@u.UserId</td>
+                        <td>
+                            <div class="fw-bold">@u.FullName @(isSelf ? "(Bạn)" : "")</div>
+                            <span class="text-muted">@u.Email</span>
+                        </td>
+                        <td>@(u.Phone ?? "—")</td>
+                        <td class="text-center fw-bold">@u.Orders.Count</td>
+                        <td class="text-end fw-bold">@u.VipPoints.ToString("N0") đ</td>
+                        <td>
+                            @if (isSelf)
+                            {
+                                <span class="badge bg-dark text-white rounded-0 px-2 py-1">@u.Role</span>
+                            }
+                            else
+                            {
+                                <form method="post" asp-action="UpdateUserRole" class="d-flex gap-1">
+                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                    <select name="newRole" class="form-select form-select-sm rounded-0" style="width: 145px;">
+                                        <option value="Customer" selected="@(u.Role == "Customer")">Customer</option>
+                                        <option value="WarehouseStaff" selected="@(u.Role == "WarehouseStaff")">WarehouseStaff</option>
+                                        <option value="Admin" selected="@(u.Role == "Admin")">Admin</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">Lưu</button>
+                                </form>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (u.IsActive)
+                            {
+                                <span class="badge bg-success rounded-0">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger rounded-0">Đã khóa</span>
+                            }
+                        </td>
+                        <td class="text-end pe-3">
+                            @if (!isSelf)
+                            {
+                                <form method="post" asp-action="ToggleUserActive" class="d-inline">
+                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                    <button type="submit" class="btn btn-sm rounded-0 fw-bold @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(u.IsActive ? "Khóa" : "Mở khóa")
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

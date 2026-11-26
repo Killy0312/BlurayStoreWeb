@@ -1,0 +1,110 @@
+﻿@model List<BlurayStoreWeb.Models.Order>
+@{
+    ViewData["Title"] = "Xuất kho & Bàn giao Vận chuyển";
+}
+
+<div class="py-4">
+    <div class="border border-dark p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: #09090b; color: #ffffff;">
+        <div>
+            <span class="badge bg-info text-dark rounded-0 fw-extrabold mb-2">WAREHOUSE DISPATCH</span>
+            <h3 class="fw-black text-uppercase mb-0">ĐÓNG GÓI &amp; XUẤT KHO BÀN GIAO VẬN CHUYỂN</h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-boxes me-1"></i>Tồn kho
+            </a>
+            <a asp-action="CreateReceipt" class="btn btn-info text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-plus-square-fill me-1"></i>Lập phiếu nhập
+            </a>
+            <a asp-action="Receipts" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-journal-text me-1"></i>Lịch sử nhập
+            </a>
+            <a asp-action="Shipments" class="btn btn-light text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-truck me-1"></i>Xuất kho giao hàng (@Model.Count)
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["WarehouseSuccess"] != null)
+    {
+        <div class="alert alert-dark border-dark rounded-0 fw-bold small mb-4">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["WarehouseSuccess"]
+        </div>
+    }
+    @if (TempData["WarehouseError"] != null)
+    {
+        <div class="alert alert-danger rounded-0 fw-bold small mb-4">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["WarehouseError"]
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="border p-5 text-center" style="background-color: var(--bw-card);">
+            <i class="bi bi-box-seam display-4 text-muted"></i>
+            <h5 class="fw-bold mt-3">Hiện không có đơn hàng nào cần xuất kho</h5>
+            <p class="small text-muted mb-0">Các đơn hàng sau khi được Admin duyệt (hoặc đã thanh toán chuyển khoản) sẽ tự động xuất hiện tại đây.</p>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var o in Model)
+            {
+                bool isShipping = o.OrderStatus == "Shipping";
+                <div class="border" style="background-color: var(--bw-card);">
+                    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="background-color: var(--bw-surface);">
+                        <div class="d-flex flex-wrap align-items-center gap-3 small">
+                            <span class="fw-black fs-6">@o.OrderCode</span>
+                            <span class="text-muted">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                            <span class="badge border border-dark rounded-0" style="color: var(--bw-text);">@o.ShippingCarrier</span>
+                        </div>
+                        <span class="badge @(isShipping ? "bg-info text-dark" : "bg-dark text-white") rounded-0 px-3 py-2 text-uppercase">
+                            @(isShipping ? "Đang giao hàng (" + o.TrackingNumber + ")" : "Chờ kho đóng gói xuất giao")
+                        </span>
+                    </div>
+
+                    <div class="p-3">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-lg-5 small">
+                                <div class="fw-bold text-uppercase mb-1">Sản phẩm cần đóng gói chống sốc:</div>
+                                <ul class="list-unstyled mb-0">
+                                    @foreach (var d in o.OrderDetails)
+                                    {
+                                        <li><strong>@d.Quantity x</strong> [@d.Product.Sku] @d.Product.ProductName</li>
+                                    }
+                                </ul>
+                            </div>
+
+                            <div class="col-lg-4 small text-muted">
+                                <div><strong style="color: var(--bw-text);">@o.User.FullName</strong> - @o.ContactPhone</div>
+                                <div>@o.ShippingAddress</div>
+                            </div>
+
+                            <div class="col-lg-3 text-lg-end">
+                                @if (!isShipping)
+                                {
+                                    <form method="post" asp-action="DispatchOrder">
+                                        <input type="hidden" name="orderId" value="@o.OrderId" />
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" name="trackingNumber" class="form-control rounded-0" placeholder="Mã vận đơn (tự sinh)..." />
+                                            <button type="submit" class="btn btn-dark rounded-0 fw-bold text-nowrap">
+                                                Xuất kho
+                                            </button>
+                                        </div>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="small fw-bold text-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>Đã bàn giao ĐVVC
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

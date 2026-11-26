@@ -110,7 +110,10 @@ namespace BlurayStoreWeb.Controllers
 
                 foreach (var item in cart)
                 {
-                    var product = await _context.Products.FirstOrDefaultAsync(p => p.ProductId == item.ProductId);
+                    var product = await _context.Products
+                        .Include(p => p.DiscSpecification)
+                        .FirstOrDefaultAsync(p => p.ProductId == item.ProductId);
+
                     if (product == null || product.StockQuantity < item.Quantity)
                     {
                         await transaction.RollbackAsync();
@@ -118,8 +121,13 @@ namespace BlurayStoreWeb.Controllers
                         return RedirectToAction("Index", "Cart");
                     }
 
+                    decimal finalUnitPrice = product.ProductType == "Disc"
+                        ? CartSessionItem.CalculateFormatPrice(product.Price, product.DiscSpecification?.Resolution, item.SelectedFormat)
+                        : product.Price;
+
+                    item.UnitPrice = finalUnitPrice;
                     product.StockQuantity -= item.Quantity;
-                    subTotal += product.Price * item.Quantity;
+                    subTotal += finalUnitPrice * item.Quantity;
                 }
 
                 decimal vatAmount = Math.Round(subTotal * 0.10m, 0);
@@ -165,7 +173,6 @@ namespace BlurayStoreWeb.Controllers
                     VipPointsUsed = vipPointsUsed,
                     TotalAmount = totalAmount,
                     PaymentMethod = paymentMethod,
-                    // COD -> Đã đặt (chờ duyệt); Vietcombank / MoMo -> Đã thanh toán & duyệt
                     OrderStatus = paymentMethod == "COD" ? "Pending" : "Approved",
                     CreatedAt = DateTime.Now
                 };
@@ -290,7 +297,6 @@ namespace BlurayStoreWeb.Controllers
 
                 order.OrderStatus = "Cancelled";
 
-                // Hoàn trả lại số lượng tồn kho
                 foreach (var detail in order.OrderDetails)
                 {
                     var product = await _context.Products.FirstOrDefaultAsync(p => p.ProductId == detail.ProductId);
