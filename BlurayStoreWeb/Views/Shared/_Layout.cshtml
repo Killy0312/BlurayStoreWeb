@@ -155,6 +155,74 @@
                 padding-left: 12px;
             }
 
+        /* Danh sách gợi ý xổ xuống khi gõ tìm kiếm */
+        .live-search-form {
+            position: relative;
+        }
+
+        .live-search-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background-color: var(--bw-card);
+            color: var(--bw-text);
+            border: 1px solid var(--bw-border);
+            border-top: 2px solid #ffffff;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
+            z-index: 1060;
+            max-height: 410px;
+            overflow-y: auto;
+        }
+
+        .live-search-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 9px 14px;
+            text-decoration: none;
+            color: var(--bw-text);
+            border-bottom: 1px solid var(--bw-border);
+            transition: background-color 0.15s ease;
+        }
+
+            .live-search-item:hover {
+                background-color: var(--bw-surface);
+                color: var(--bw-text);
+            }
+
+        .live-search-thumb {
+            width: 40px;
+            height: 56px;
+            object-fit: cover;
+            border: 1px solid var(--bw-border);
+            flex-shrink: 0;
+        }
+
+        .live-search-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            background-color: #18181b;
+            color: #ffffff;
+        }
+
+        [data-bs-theme="dark"] .live-search-badge {
+            background-color: #fafafa;
+            color: #09090b;
+        }
+
+        .live-search-footer {
+            display: block;
+            text-align: center;
+            padding: 8px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-decoration: none;
+            background-color: var(--bw-surface);
+            color: var(--bw-text);
+        }
+
         .footer-bw {
             background-color: #09090b;
             color: #a1a1aa;
@@ -216,16 +284,17 @@
 
                     <!-- Thanh tìm kiếm co giãn ở giữa -->
                     <div class="col-lg col-md-8">
-                        <form method="get" asp-controller="Products" asp-action="Index" class="input-group">
-                            <select name="productType" class="form-select bg-light text-dark fw-bold border-0 rounded-0" style="max-width: 125px; font-size: 0.84rem;">
+                        <form id="headerSearchForm" method="get" asp-controller="Products" asp-action="Index" class="input-group live-search-form">
+                            <select id="headerSearchType" name="productType" class="form-select bg-light text-dark fw-bold border-0 rounded-0" style="max-width: 125px; font-size: 0.84rem;">
                                 <option value="">Tất cả</option>
                                 <option value="Disc">Đĩa Blu-ray</option>
                                 <option value="Player">Đầu phát 4K</option>
                             </select>
-                            <input type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control border-0 rounded-0" placeholder="Tìm tên phim, đạo diễn, diễn viên..." />
+                            <input id="headerSearchInput" type="text" name="search" value="@ViewBag.CurrentSearch" class="form-control border-0 rounded-0" placeholder="Tìm tên phim, đạo diễn, diễn viên..." autocomplete="off" />
                             <button class="btn btn-light fw-extrabold px-3 border-start rounded-0 text-dark text-nowrap" type="submit">
                                 <i class="bi bi-search me-1"></i> TÌM
                             </button>
+                            <div id="liveSearchDropdown" class="live-search-dropdown" style="display: none;"></div>
                         </form>
                     </div>
 
@@ -476,24 +545,114 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         (function () {
-            const htmlRoot = document.getElementById('htmlRoot');
-            const toggleBtn = document.getElementById('themeToggleBtn');
-            const themeText = document.getElementById('themeText');
+            const htmlRoot = /** @@type {HTMLElement | null} */ (document.getElementById('htmlRoot'));
+            const toggleBtn = /** @@type {HTMLElement | null} */ (document.getElementById('themeToggleBtn'));
+            const themeText = /** @@type {HTMLElement | null} */ (document.getElementById('themeText'));
 
+            /** @@param {'light' | 'dark'} theme */
             function applyTheme(theme = 'light') {
                 if (htmlRoot) htmlRoot.setAttribute('data-bs-theme', theme);
                 if (themeText) themeText.textContent = theme === 'dark' ? 'Nền Trắng' : 'Nền Tối';
             }
 
-            const savedTheme = localStorage.getItem('bw_theme') || 'light';
+            const rawTheme = localStorage.getItem('bw_theme');
+            /** @@type {'light' | 'dark'} */
+            const savedTheme = rawTheme === 'dark' ? 'dark' : 'light';
             applyTheme(savedTheme);
 
             if (toggleBtn && htmlRoot) {
                 toggleBtn.addEventListener('click', function () {
                     const current = htmlRoot.getAttribute('data-bs-theme');
+                    /** @@type {'light' | 'dark'} */
                     const next = current === 'light' ? 'dark' : 'light';
                     localStorage.setItem('bw_theme', next);
                     applyTheme(next);
+                });
+            }
+
+            // Live Search xổ danh sách gợi ý khi gõ chữ
+            const searchForm = /** @@type {HTMLFormElement | null} */ (document.getElementById('headerSearchForm'));
+            const searchInput = /** @@type {HTMLInputElement | null} */ (document.getElementById('headerSearchInput'));
+            const searchType = /** @@type {HTMLSelectElement | null} */ (document.getElementById('headerSearchType'));
+            const dropdown = /** @@type {HTMLElement | null} */ (document.getElementById('liveSearchDropdown'));
+            /** @@type {ReturnType<typeof setTimeout> | null} */
+            let timer = null;
+
+            /** @@param {unknown} text */
+            function escapeHtml(text) {
+                return String(text || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            async function fetchSuggestions() {
+                if (!searchInput || !dropdown) return;
+                const kw = searchInput.value.trim();
+                if (!kw) {
+                    dropdown.style.display = 'none';
+                    dropdown.innerHTML = '';
+                    return;
+                }
+
+                const typeVal = searchType ? searchType.value : '';
+                const url = `/Products/LiveSearch?q=${encodeURIComponent(kw)}&productType=${encodeURIComponent(typeVal)}`;
+
+                try {
+                    const res = await fetch(url);
+                    /** @@type {Array<{productId: number, productName: string, sku: string, price: number, imageUrl: string, formatBadge: string, inStock: boolean}>} */
+                    const items = await res.json();
+
+                    if (!Array.isArray(items) || items.length === 0) {
+                        dropdown.innerHTML = `<div class="p-3 text-center small" style="color: var(--bw-muted);">Không tìm thấy sản phẩm cho "<strong>${escapeHtml(kw)}</strong>"</div>`;
+                        dropdown.style.display = 'block';
+                        return;
+                    }
+
+                    const rowsHtml = items.map(item => `
+                                <a href="/Products/Details/${item.productId}" class="live-search-item">
+                                    <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.productName)}" class="live-search-thumb" />
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <div class="fw-bold text-truncate" style="font-size: 0.88rem;">${escapeHtml(item.productName)}</div>
+                                        <div class="small mt-1" style="color: var(--bw-muted);">
+                                            <span class="live-search-badge me-1">${escapeHtml(item.formatBadge)}</span>
+                                            <span>${escapeHtml(item.sku)}</span>
+                                            ${item.inStock ? '' : '<span class="text-danger fw-bold ms-2">Hết hàng</span>'}
+                                        </div>
+                                    </div>
+                                    <div class="fw-extrabold text-nowrap ms-2" style="font-size: 0.88rem;">${Number(item.price).toLocaleString('vi-VN')} đ</div>
+                                </a>
+                            `).join('');
+
+                    const allHref = `/Products?search=${encodeURIComponent(kw)}${typeVal ? `&productType=${encodeURIComponent(typeVal)}` : ''}`;
+                    dropdown.innerHTML = rowsHtml + `<a href="${allHref}" class="live-search-footer">Xem tất cả kết quả cho "${escapeHtml(kw)}" &rarr;</a>`;
+                    dropdown.style.display = 'block';
+                } catch (err) {
+                    console.error('LiveSearch error:', err);
+                }
+            }
+
+            if (searchInput && dropdown) {
+                searchInput.addEventListener('input', function () {
+                    if (timer) clearTimeout(timer);
+                    timer = setTimeout(fetchSuggestions, 200);
+                });
+
+                searchInput.addEventListener('focus', function () {
+                    if (searchInput.value.trim().length > 0) fetchSuggestions();
+                });
+
+                if (searchType) {
+                    searchType.addEventListener('change', function () {
+                        if (searchInput.value.trim().length > 0) fetchSuggestions();
+                    });
+                }
+
+                document.addEventListener('click', function (e) {
+                    if (searchForm && e.target instanceof Node && !searchForm.contains(e.target)) {
+                        dropdown.style.display = 'none';
+                    }
                 });
             }
         })();

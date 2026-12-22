@@ -35,15 +35,25 @@ namespace BlurayStoreWeb.Controllers
             var user = await _context.Users
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive);
 
+            // So khớp mật khẩu trong CSDL
             if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
             {
                 ViewBag.Error = "Email hoặc mật khẩu không chính xác.";
                 return View();
             }
 
+            // Lưu thông tin phiên làm việc vào Session
+            string roleName = (user.Role ?? "Customer").Trim();
             HttpContext.Session.SetInt32("UserId", user.UserId);
             HttpContext.Session.SetString("FullName", user.FullName);
-            HttpContext.Session.SetString("Role", user.Role);
+            HttpContext.Session.SetString("Role", roleName);
+
+            // Kiểm tra phân quyền trong CSDL và điều hướng luồng
+            if (roleName.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+                return RedirectToAction("Dashboard", "Admin");
+
+            if (roleName.Equals("WarehouseStaff", StringComparison.OrdinalIgnoreCase))
+                return RedirectToAction("Index", "Warehouse");
 
             return RedirectToAction("Index", "Home");
         }
@@ -65,6 +75,7 @@ namespace BlurayStoreWeb.Controllers
                 return View();
             }
 
+            // Tìm tài khoản đã tồn tại trong cơ sở dữ liệu
             string normalizedEmail = email.Trim().ToLower();
             bool emailExists = await _context.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
             if (emailExists)
@@ -72,11 +83,12 @@ namespace BlurayStoreWeb.Controllers
                 ViewBag.Error = "Email này đã được đăng ký. Vui lòng dùng email khác.";
                 return View();
             }
-
+            //Tạo tài khoản
             var newUser = new User
             {
                 FullName = fullName.Trim(),
                 Email = normalizedEmail,
+            //Mã hóa mk Hash
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
                 Phone = phone?.Trim(),
                 Address = address?.Trim(),

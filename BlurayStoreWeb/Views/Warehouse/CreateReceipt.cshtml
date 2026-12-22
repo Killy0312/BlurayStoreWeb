@@ -15,6 +15,9 @@
             <a asp-action="Index" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
                 <i class="bi bi-boxes me-1"></i>Tồn kho
             </a>
+            <a asp-action="CreateProduct" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-plus-circle-fill me-1"></i>Thêm sản phẩm mới
+            </a>
             <a asp-action="CreateReceipt" class="btn btn-light text-dark btn-sm rounded-0 fw-extrabold px-3">
                 <i class="bi bi-plus-square-fill me-1"></i>Lập phiếu nhập
             </a>
@@ -27,6 +30,12 @@
         </div>
     </div>
 
+    @if (TempData["WarehouseSuccess"] != null)
+    {
+        <div class="alert alert-dark border-dark rounded-0 fw-bold small mb-4">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["WarehouseSuccess"]
+        </div>
+    }
     @if (TempData["WarehouseError"] != null)
     {
         <div class="alert alert-danger rounded-0 fw-bold small mb-4">
@@ -51,7 +60,13 @@
             </div>
 
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-black text-uppercase mb-0">Danh sách Mặt hàng nhập lô</h6>
+                <div>
+                    <h6 class="fw-black text-uppercase mb-0">Danh sách Mặt hàng nhập lô</h6>
+                    <div class="small text-muted">
+                        Không thấy sản phẩm trong danh sách?
+                        <a asp-action="CreateProduct" class="fw-bold">Thêm sản phẩm mới vào danh mục</a>
+                    </div>
+                </div>
                 <button type="button" id="btnAddRow" class="btn btn-outline-dark btn-sm rounded-0 fw-bold">
                     <i class="bi bi-plus-lg me-1"></i>Thêm dòng sản phẩm
                 </button>

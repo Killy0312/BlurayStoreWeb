@@ -99,6 +99,51 @@ namespace BlurayStoreWeb.Controllers
             return View(products);
         }
 
+        // 1b. TÌM KIẾM GỢI Ý TỨC THỜI KHI GÕ CHỮ (LIVE SEARCH / AUTOCOMPLETE)
+        [HttpGet]
+        public async Task<IActionResult> LiveSearch(string? q, string? productType)
+        {
+            if (string.IsNullOrWhiteSpace(q))
+                return Json(new List<object>());
+
+            string kw = q.Trim();
+
+            var query = _context.Products
+                .Include(p => p.DiscSpecification)
+                .AsNoTracking()
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(productType))
+                query = query.Where(p => p.ProductType == productType);
+
+            var results = await query
+                .Where(p =>
+                    p.ProductName.Contains(kw) ||
+                    p.Sku.Contains(kw) ||
+                    (p.DiscSpecification != null && (
+                        (p.DiscSpecification.Director != null && p.DiscSpecification.Director.Contains(kw)) ||
+                        (p.DiscSpecification.CastMembers != null && p.DiscSpecification.CastMembers.Contains(kw))
+                    )))
+                .OrderByDescending(p => p.StockQuantity > 0)
+                .ThenBy(p => p.ProductName)
+                .Take(6)
+                .Select(p => new
+                {
+                    productId = p.ProductId,
+                    productName = p.ProductName,
+                    sku = p.Sku,
+                    price = p.Price,
+                    imageUrl = string.IsNullOrEmpty(p.ImageUrl) ? "/images/posters/no-image.jpg" : p.ImageUrl,
+                    formatBadge = p.ProductType == "Disc"
+                        ? (p.DiscSpecification != null ? p.DiscSpecification.Resolution : "Blu-ray")
+                        : "4K Player",
+                    inStock = p.StockQuantity > 0
+                })
+                .ToListAsync();
+
+            return Json(results);
+        }
+
         // 2. TRANG CHI TIẾT SẢN PHẨM & GỢI Ý COMBO TƯƠNG THÍCH (FR-03, UC_BH_01)
         public async Task<IActionResult> Details(int? id)
         {

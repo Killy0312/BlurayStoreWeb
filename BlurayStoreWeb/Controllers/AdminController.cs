@@ -8,10 +8,22 @@ namespace BlurayStoreWeb.Controllers
     public class AdminController : Controller
     {
         private readonly BlurayStoreDbContext _context;
+        private readonly ILogger<AdminController> _logger;
 
-        public AdminController(BlurayStoreDbContext context)
+        // Bảng chuyển trạng thái hợp lệ: trạng thái hiện tại -> các trạng thái được phép chuyển tới.
+        // Delivered / Completed / Cancelled không có trong bảng nên bị khóa hoàn toàn.
+        private static readonly Dictionary<string, string[]> ValidTransitions = new()
+        {
+            ["Pending"] = new[] { "Approved", "Cancelled" },
+            ["Approved"] = new[] { "Shipping", "Cancelled" },
+            ["Paid"] = new[] { "Shipping", "Cancelled" },
+            ["Shipping"] = new[] { "Delivered" }
+        };
+
+        public AdminController(BlurayStoreDbContext context, ILogger<AdminController> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         private bool IsAdmin()
@@ -26,11 +38,16 @@ namespace BlurayStoreWeb.Controllers
             return RedirectToAction("Login", "Account");
         }
 
+        private IActionResult RedirectBack(string? returnAction)
+        {
+            return RedirectToAction(returnAction == "Dashboard" ? "Dashboard" : "Orders");
+        }
+
         // 1. TRANG DASHBOARD TỔNG QUAN, THỐNG KÊ & NHẬT KÝ HỆ THỐNG
         public async Task<IActionResult> Dashboard()
         {
             if (!IsAdmin()) return AccessDeniedRedirect();
-
+            //Đọc dữ liệu từ SQL
             var allOrders = await _context.Orders
                 .Include(o => o.User)
                 .Include(o => o.OrderDetails)
@@ -113,11 +130,13 @@ namespace BlurayStoreWeb.Controllers
 
             ViewBag.CurrentStatus = status ?? "";
             ViewBag.CurrentSearch = search ?? "";
+            ViewBag.TotalOrders = await _context.Orders.CountAsync(); // tổng số đơn, không phụ thuộc bộ lọc
             return View(orders);
         }
 
         // 3. CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG (Pending -> Approved -> Shipping -> Delivered / Cancelled)
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateOrderStatus(
             int orderId,
             string newStatus,
@@ -130,7 +149,7 @@ namespace BlurayStoreWeb.Controllers
             if (!allowedStatuses.Contains(newStatus))
             {
                 TempData["AdminError"] = "Trạng thái cập nhật không hợp lệ.";
-                return RedirectToAction(returnAction == "Dashboard" ? "Dashboard" : "Orders");
+                return RedirectBack(returnAction);
             }
 
             int adminId = HttpContext.Session.GetInt32("UserId")!.Value;
@@ -145,16 +164,25 @@ namespace BlurayStoreWeb.Controllers
                 if (order == null)
                 {
                     TempData["AdminError"] = "Không tìm thấy đơn hàng.";
-                    return RedirectToAction(returnAction == "Dashboard" ? "Dashboard" : "Orders");
+                    return RedirectBack(returnAction);
                 }
 
                 if (order.OrderStatus == "Cancelled")
                 {
                     TempData["AdminError"] = $"Đơn hàng {order.OrderCode} đã bị hủy trước đó nên không thể đổi trạng thái.";
-                    return RedirectToAction(returnAction == "Dashboard" ? "Dashboard" : "Orders");
+                    return RedirectBack(returnAction);
+                }
+
+                // Chặn nhảy cóc / đi lùi trạng thái (ví dụ Delivered -> Pending)
+                if (!ValidTransitions.TryGetValue(order.OrderStatus, out var nextStatuses)
+                    || !nextStatuses.Contains(newStatus))
+                {
+                    TempData["AdminError"] = $"Không thể chuyển đơn {order.OrderCode} từ \"{GetStatusText(order.OrderStatus)}\" sang \"{GetStatusText(newStatus)}\".";
+                    return RedirectBack(returnAction);
                 }
 
                 string oldStatus = order.OrderStatus;
+                //Cập nhật dữ liệu lên SQL
                 order.OrderStatus = newStatus;
 
                 // Khi chuyển sang Đang giao -> lưu mã vận đơn (nếu bỏ trống thì tự sinh mã)
@@ -172,7 +200,7 @@ namespace BlurayStoreWeb.Controllers
                 }
 
                 // Khi Admin hủy đơn -> hoàn trả lại số lượng tồn kho cho từng sản phẩm
-                if (newStatus == "Cancelled" && oldStatus != "Cancelled")
+                if (newStatus == "Cancelled")
                 {
                     foreach (var detail in order.OrderDetails)
                     {
@@ -208,11 +236,13 @@ namespace BlurayStoreWeb.Controllers
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                string detailErr = ex.InnerException?.Message ?? ex.Message;
-                TempData["AdminError"] = $"Không thể cập nhật trạng thái đơn hàng: {detailErr}";
+
+                // Chi tiết lỗi chỉ ghi log (xem ở cửa sổ Output / Console khi chạy), không hiện cho người dùng
+                _logger.LogError(ex, "Lỗi cập nhật trạng thái đơn hàng {OrderId} sang {NewStatus}", orderId, newStatus);
+                TempData["AdminError"] = "Không thể cập nhật trạng thái đơn hàng. Vui lòng thử lại hoặc liên hệ quản trị hệ thống.";
             }
 
-            return RedirectToAction(returnAction == "Dashboard" ? "Dashboard" : "Orders");
+            return RedirectBack(returnAction);
         }
 
         // 4. TRANG QUẢN LÝ TÀI KHOẢN & PHÂN QUYỀN
@@ -231,6 +261,7 @@ namespace BlurayStoreWeb.Controllers
         }
 
         // 5. ĐỔI QUYỀN TÀI KHOẢN (Customer / WarehouseStaff / Admin)
+        // Gợi ý: thêm [ValidateAntiForgeryToken] sau khi kiểm tra form trong Users.cshtml dùng asp-action
         [HttpPost]
         public async Task<IActionResult> UpdateUserRole(int userId, string newRole)
         {
@@ -273,6 +304,7 @@ namespace BlurayStoreWeb.Controllers
         }
 
         // 6. KHÓA / MỞ KHÓA TÀI KHOẢN
+        // Gợi ý: thêm [ValidateAntiForgeryToken] sau khi kiểm tra form trong Users.cshtml dùng asp-action
         [HttpPost]
         public async Task<IActionResult> ToggleUserActive(int userId)
         {

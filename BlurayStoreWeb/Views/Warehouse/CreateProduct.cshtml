@@ -1,0 +1,334 @@
+﻿@using BlurayStoreWeb.Models
+@model CreateProductViewModel
+@{
+    ViewData["Title"] = "Thêm Sản phẩm mới";
+    var brands = ViewBag.Brands as List<Brand> ?? new List<Brand>();
+}
+
+<div class="py-4">
+    <div class="border border-dark p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: #09090b; color: #ffffff;">
+        <div>
+            <span class="badge bg-info text-dark rounded-0 fw-extrabold mb-2">NEW PRODUCT ENTRY</span>
+            <h3 class="fw-black text-uppercase mb-0">THÊM SẢN PHẨM MỚI VÀO DANH MỤC</h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-boxes me-1"></i>Tồn kho
+            </a>
+            <a asp-action="CreateProduct" class="btn btn-light text-dark btn-sm rounded-0 fw-extrabold px-3">
+                <i class="bi bi-plus-circle-fill me-1"></i>Thêm sản phẩm mới
+            </a>
+            <a asp-action="CreateReceipt" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-plus-square-fill me-1"></i>Lập phiếu nhập
+            </a>
+            <a asp-action="Receipts" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-journal-text me-1"></i>Lịch sử nhập
+            </a>
+            <a asp-action="Shipments" class="btn btn-outline-light btn-sm rounded-0 fw-bold px-3">
+                <i class="bi bi-truck me-1"></i>Xuất kho giao hàng
+            </a>
+        </div>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-0 fw-bold small mb-4"></div>
+
+    <form method="post" asp-action="CreateProduct" enctype="multipart/form-data">
+        <div class="row g-4">
+            <!-- Thông tin sản phẩm -->
+            <div class="col-lg-8">
+                <div class="border p-4 h-100" style="background-color: var(--bw-card);">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="ProductName" class="form-label small fw-bold text-uppercase">Tên sản phẩm *</label>
+                            <input asp-for="ProductName" class="form-control rounded-0" required
+                                   placeholder="VD: Oppenheimer 4K UHD Steelbook" />
+                            <span asp-validation-for="ProductName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Sku" class="form-label small fw-bold text-uppercase">Mã SKU</label>
+                            <input asp-for="Sku" class="form-control rounded-0" placeholder="Để trống để hệ thống tự tạo" />
+                            <span asp-validation-for="Sku" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ProductType" class="form-label small fw-bold text-uppercase">Loại sản phẩm *</label>
+                            <select asp-for="ProductType" class="form-select rounded-0">
+                                <option value="Disc" selected="@(Model.ProductType == "Disc")">Đĩa phim (Disc)</option>
+                                <option value="Player" selected="@(Model.ProductType == "Player")">Thiết bị đầu phát (Player)</option>
+                            </select>
+                            <span asp-validation-for="ProductType" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="BrandId" class="form-label small fw-bold text-uppercase">Thương hiệu / Hãng *</label>
+                            <select asp-for="BrandId" class="form-select rounded-0" required>
+                                <option value="">-- Chọn thương hiệu --</option>
+                                @foreach (var b in brands)
+                                {
+                                    <option value="@b.BrandId" selected="@(Model.BrandId == b.BrandId)">@b.BrandName</option>
+                                }
+                            </select>
+                            <span asp-validation-for="BrandId" class="text-danger small"></span>
+                            @if (!brands.Any())
+                            {
+                                <div class="small text-danger fw-bold mt-1">Chưa có thương hiệu nào trong hệ thống. Hãy thêm thương hiệu vào bảng Brands trước.</div>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase" for="Price">Giá bán (VNĐ) *</label>
+                            <input type="number" id="Price" name="Price" min="1000" step="1000" required
+                                   class="form-control rounded-0 text-end fw-bold"
+                                   value="@(Model.Price > 0 ? Model.Price.ToString("0") : "")"
+                                   placeholder="VD: 899000" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                            <div class="small text-muted mt-1">Đĩa 4K UHD: đây là giá bản 4K, hệ thống tự tính giá bản Blu-ray 1080p.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase" for="ReleaseDate">Ngày phát hành</label>
+                            <input type="date" id="ReleaseDate" name="ReleaseDate" class="form-control rounded-0"
+                                   value="@(Model.ReleaseDate?.ToString("yyyy-MM-dd"))" />
+                            <span asp-validation-for="ReleaseDate" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="MinStockAlert" class="form-label small fw-bold text-uppercase">Cảnh báo khi tồn kho dưới</label>
+                            <input asp-for="MinStockAlert" type="number" min="0" class="form-control rounded-0 text-end fw-bold" />
+                            <span asp-validation-for="MinStockAlert" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input asp-for="IsPreOrder" class="form-check-input" />
+                                <label asp-for="IsPreOrder" class="form-check-label small fw-bold">Sản phẩm đặt trước (Pre-order)</label>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label small fw-bold text-uppercase">Mô tả</label>
+                            <textarea asp-for="Description" rows="4" class="form-control rounded-0"
+                                      placeholder="Nội dung phim, định dạng, ngôn ngữ, phụ đề..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Thông số kỹ thuật: ĐĨA PHIM -->
+                        <div class="col-12 @(Model.ProductType == "Player" ? "d-none" : "")" id="discSpecBox">
+                            <div class="border p-3" style="background-color: var(--bw-surface);">
+                                <div class="fw-black text-uppercase small mb-1"><i class="bi bi-disc me-1"></i>Thông số kỹ thuật của đĩa</div>
+                                <div class="small text-muted mb-3">Các thông tin này hiện trên thẻ sản phẩm, trang chi tiết và các bộ lọc của danh mục.</div>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label asp-for="Resolution" class="form-label small fw-bold">Độ phân giải *</label>
+                                        <select asp-for="Resolution" class="form-select rounded-0">
+                                            <option value="1080p">Blu-ray 1080p</option>
+                                            <option value="4K UHD">4K Ultra HD (2160p)</option>
+                                        </select>
+                                        <span asp-validation-for="Resolution" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label asp-for="AudioFormat" class="form-label small fw-bold">Chuẩn âm thanh *</label>
+                                        <input asp-for="AudioFormat" list="audioFormatList" class="form-control rounded-0" placeholder="VD: DTS-HD MA 5.1" />
+                                        <datalist id="audioFormatList">
+                                            <option value="Dolby Atmos"></option>
+                                            <option value="DTS:X"></option>
+                                            <option value="DTS-HD MA 5.1"></option>
+                                            <option value="DTS-HD MA 2.0"></option>
+                                            <option value="LPCM 1.0"></option>
+                                        </datalist>
+                                        <span asp-validation-for="AudioFormat" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label asp-for="PackagingType" class="form-label small fw-bold">Phiên bản bao bì *</label>
+                                        <select asp-for="PackagingType" class="form-select rounded-0">
+                                            <option value="Standard">Bản tiêu chuẩn</option>
+                                            <option value="Steelbook">Steelbook giới hạn</option>
+                                            <option value="Boxset">Boxset sưu tầm</option>
+                                            <option value="Collector's Edition">Collector's Edition</option>
+                                        </select>
+                                        <span asp-validation-for="PackagingType" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label asp-for="HdrFormat" class="form-label small fw-bold">Định dạng HDR</label>
+                                        <input asp-for="HdrFormat" class="form-control rounded-0" placeholder="VD: HDR10, Dolby Vision" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label asp-for="Director" class="form-label small fw-bold">Đạo diễn</label>
+                                        <input asp-for="Director" class="form-control rounded-0" placeholder="VD: Elem Klimov" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label asp-for="Subtitles" class="form-label small fw-bold">Ngôn ngữ phụ đề</label>
+                                        <input asp-for="Subtitles" class="form-control rounded-0" placeholder="VD: Tiếng Anh, Tiếng Việt" />
+                                    </div>
+                                    <div class="col-12">
+                                        <label asp-for="CastMembers" class="form-label small fw-bold">Diễn viên chính</label>
+                                        <input asp-for="CastMembers" class="form-control rounded-0" placeholder="VD: Aleksei Kravchenko, Olga Mironova" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Thông số kỹ thuật: ĐẦU PHÁT -->
+                        <div class="col-12 @(Model.ProductType == "Player" ? "" : "d-none")" id="playerSpecBox">
+                            <div class="border p-3" style="background-color: var(--bw-surface);">
+                                <div class="fw-black text-uppercase small mb-1"><i class="bi bi-hdd-network me-1"></i>Thông số kỹ thuật của đầu phát</div>
+                                <div class="row g-3 mt-1">
+                                    <div class="col-12">
+                                        <div class="form-check">
+                                            <input asp-for="Supports4KUhd" class="form-check-input" />
+                                            <label asp-for="Supports4KUhd" class="form-check-label small fw-bold">Hỗ trợ giải mã 4K Ultra HD</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label asp-for="SupportedAudioFormats" class="form-label small fw-bold">Chuẩn giải mã âm thanh *</label>
+                                        <input asp-for="SupportedAudioFormats" class="form-control rounded-0" placeholder="VD: Dolby Atmos, DTS:X, DTS-HD MA" />
+                                        <span asp-validation-for="SupportedAudioFormats" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label asp-for="ConnectionPorts" class="form-label small fw-bold">Cổng kết nối *</label>
+                                        <input asp-for="ConnectionPorts" class="form-control rounded-0" placeholder="VD: 2x HDMI, LAN, USB, Optical" />
+                                        <span asp-validation-for="ConnectionPorts" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="border p-3" style="background-color: var(--bw-surface);">
+                                <div class="fw-black text-uppercase small mb-1"><i class="bi bi-box-seam me-1"></i>Nhập kho ban đầu (tùy chọn)</div>
+                                <div class="small text-muted mb-3">Nhập số lượng lớn hơn 0 để hệ thống lập luôn phiếu nhập kho và cập nhật tồn kho. Để 0 nếu chưa có hàng, bạn có thể nhập sau ở trang Lập phiếu nhập.</div>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label asp-for="InitialQuantity" class="form-label small fw-bold">Số lượng nhập</label>
+                                        <input asp-for="InitialQuantity" type="number" min="0" class="form-control rounded-0 text-end fw-bold" />
+                                        <span asp-validation-for="InitialQuantity" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold" for="ImportCost">Đơn giá nhập (VNĐ)</label>
+                                        <input type="number" id="ImportCost" name="ImportCost" min="0" step="10000"
+                                               class="form-control rounded-0 text-end fw-bold"
+                                               value="@(Model.ImportCost > 0 ? Model.ImportCost.ToString("0") : "")"
+                                               placeholder="VD: 360000" />
+                                        <span asp-validation-for="ImportCost" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label asp-for="SupplierName" class="form-label small fw-bold">Nhà cung cấp</label>
+                                        <input asp-for="SupplierName" class="form-control rounded-0" placeholder="VD: Criterion Direct" />
+                                        <span asp-validation-for="SupplierName" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                                <div class="small mt-3">Tổng giá trị phiếu nhập: <strong id="initialTotal">0 đ</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hình ảnh sản phẩm -->
+            <div class="col-lg-4">
+                <div class="border p-4 h-100" style="background-color: var(--bw-card);">
+                    <label class="form-label small fw-bold text-uppercase" for="ImageFile">Hình sản phẩm</label>
+
+                    <div class="border mb-3 d-flex align-items-center justify-content-center" style="aspect-ratio: 3 / 4; background-color: var(--bw-surface); overflow: hidden;">
+                        <img id="imgPreview" alt="Xem trước ảnh sản phẩm"
+                             class="@(string.IsNullOrWhiteSpace(Model.ImageUrl) ? "d-none" : "")"
+                             style="max-width: 100%; max-height: 100%; object-fit: contain;"
+                             src="@Model.ImageUrl" />
+                        <span id="imgPlaceholder" class="text-muted small @(string.IsNullOrWhiteSpace(Model.ImageUrl) ? "" : "d-none")">
+                            <i class="bi bi-image me-1"></i>Chưa chọn ảnh
+                        </span>
+                    </div>
+
+                    <input type="file" id="ImageFile" name="ImageFile" accept=".jpg,.jpeg,.png,.webp" class="form-control rounded-0 mb-1" />
+                    <div class="small text-muted mb-1">JPG, PNG hoặc WEBP, tối đa 5 MB. Nếu form báo lỗi, hãy chọn lại ảnh.</div>
+                    <span asp-validation-for="ImageFile" class="text-danger small d-block mb-3"></span>
+
+                    <label asp-for="ImageUrl" class="form-label small fw-bold">Hoặc dán link ảnh</label>
+                    <input asp-for="ImageUrl" class="form-control rounded-0" placeholder="https://..." />
+                    <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="border p-3 mt-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: var(--bw-card);">
+            <div class="small">
+                <i class="bi bi-info-circle me-1"></i>
+                Nếu để số lượng nhập bằng <strong>0</strong>, sản phẩm có tồn kho 0 và hệ thống chuyển sang Phiếu nhập kho để bạn nhập hàng sau.
+            </div>
+            <div class="d-flex gap-2">
+                <a asp-action="Index" class="btn btn-outline-dark rounded-0 px-4 fw-bold">Hủy bỏ</a>
+                <button type="submit" class="btn btn-dark rounded-0 px-4 py-2 fw-extrabold text-uppercase">
+                    <i class="bi bi-check2-circle me-1"></i>Lưu sản phẩm
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const fileInput = document.getElementById('ImageFile');
+            const urlInput = document.getElementById('ImageUrl');
+            const img = document.getElementById('imgPreview');
+            const placeholder = document.getElementById('imgPlaceholder');
+            if (!fileInput || !urlInput || !img || !placeholder) return;
+
+            function showPreview(src) {
+                if (src) {
+                    img.src = src;
+                    img.classList.remove('d-none');
+                    placeholder.classList.add('d-none');
+                } else {
+                    img.removeAttribute('src');
+                    img.classList.add('d-none');
+                    placeholder.classList.remove('d-none');
+                }
+            }
+
+            fileInput.addEventListener('change', function () {
+                const f = fileInput.files && fileInput.files[0];
+                showPreview(f ? URL.createObjectURL(f) : urlInput.value.trim());
+            });
+
+            urlInput.addEventListener('input', function () {
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    showPreview(urlInput.value.trim());
+                }
+            });
+        })();
+
+        (function () {
+            const qty = document.getElementById('InitialQuantity');
+            const cost = document.getElementById('ImportCost');
+            const out = document.getElementById('initialTotal');
+            if (!qty || !cost || !out) return;
+
+            function calc() {
+                const total = (parseInt(qty.value) || 0) * (parseFloat(cost.value) || 0);
+                out.textContent = new Intl.NumberFormat('vi-VN').format(Math.round(total)) + ' đ';
+            }
+
+            qty.addEventListener('input', calc);
+            cost.addEventListener('input', calc);
+            calc();
+        })();
+
+        (function () {
+            const typeSel = document.getElementById('ProductType');
+            const disc = document.getElementById('discSpecBox');
+            const player = document.getElementById('playerSpecBox');
+            if (!typeSel || !disc || !player) return;
+
+            function sync() {
+                const isPlayer = typeSel.value === 'Player';
+                disc.classList.toggle('d-none', isPlayer);
+                player.classList.toggle('d-none', !isPlayer);
+            }
+
+            typeSel.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
+}

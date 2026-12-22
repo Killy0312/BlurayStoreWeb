@@ -66,6 +66,7 @@ namespace BlurayStoreWeb.Controllers
                     item.MaxStock = product.StockQuantity;
                     if (product.ProductType == "Disc")
                     {
+                //Tính toán giá tiền theo đơn hàng,sản phẩm
                         item.SelectedFormat = CartSessionItem.NormalizeFormat(item.SelectedFormat, product.DiscSpecification?.Resolution);
                         item.UnitPrice = CartSessionItem.CalculateFormatPrice(
                             product.Price,
@@ -79,7 +80,7 @@ namespace BlurayStoreWeb.Controllers
                 }
             }
             await SaveCartAsync(cart);
-
+            //Bắt buộc có tài khoản,check tài khoản
             ViewBag.IsLoggedIn = HttpContext.Session.GetInt32("UserId") != null;
             return View(cart);
         }
@@ -87,6 +88,7 @@ namespace BlurayStoreWeb.Controllers
         // Thêm sản phẩm vào giỏ hàng (nhận định dạng Blu-ray 1080p hoặc 4K UHD)
         public async Task<IActionResult> Add(int productId, int quantity = 1, string? selectedFormat = null)
         {
+            //Không được dưới 1
             if (quantity < 1) quantity = 1;
 
             var product = await _context.Products
@@ -114,6 +116,7 @@ namespace BlurayStoreWeb.Controllers
 
             if (existingItem != null)
             {
+                //Kiểm tra sản phẩm đặt có lơn hơn tồn kho
                 int newQty = existingItem.Quantity + quantity;
                 existingItem.Quantity = newQty > product.StockQuantity ? product.StockQuantity : newQty;
                 existingItem.MaxStock = product.StockQuantity;
@@ -163,6 +166,7 @@ namespace BlurayStoreWeb.Controllers
                 return Json(new { success = false, message = "Không tìm thấy sản phẩm trong giỏ." });
 
             if (quantity < 0) quantity = 0;
+            //Chặn không cho đặt nhiều hơn tồn kho
             if (quantity > item.MaxStock) quantity = item.MaxStock;
 
             item.Quantity = quantity;
